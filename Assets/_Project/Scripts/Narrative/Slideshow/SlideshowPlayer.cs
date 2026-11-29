@@ -47,6 +47,8 @@ namespace ShadowTan.Narrative
         private float skipProgress;
         private Coroutine slideRoutine;
         private float visibility;
+        private float imageShownAt;
+        private Vector2 driftDirection;
 
         private void Awake()
         {
@@ -109,6 +111,39 @@ namespace ShadowTan.Narrative
             else if (CanContinue && continueAction.WasPressedThisFrame() && !PointerOverUi()) Leave();
         }
 
+        // Двигаем после Update и layout: AspectRatioFitter при перестройке обнуляет позицию картинки.
+        private void LateUpdate()
+        {
+            if (started) ApplyDrift();
+        }
+
+        // Новая картинка начинает приближаться с исходного размера. Направление сдвига своё у каждого слайда
+        // (шаг по «золотому углу», чтобы соседние слайды не уезжали в одну сторону).
+        private void StartDrift()
+        {
+            imageShownAt = Time.unscaledTime;
+            float angle = index * 137.5f * Mathf.Deg2Rad;
+            driftDirection = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
+            ApplyDrift();
+        }
+
+        // Картинка медленно растёт и чуть сдвигается. Стартовая скорость — zoomPerSecond, дальше движение
+        // плавно затухает и упирается в пределы maxZoom / maxShift, не останавливаясь рывком.
+        private void ApplyDrift()
+        {
+            var rect = slideImage.rectTransform;
+            float p = DriftProgress(Time.unscaledTime - imageShownAt);
+            rect.localScale = Vector3.one * (1f + config.maxZoom * p);
+            rect.anchoredPosition = Vector2.Scale(driftDirection * (config.maxShift * p), rect.rect.size);
+        }
+
+        // 0 → 1 по экспоненте: в начале скорость zoomPerSecond, к пределу — всё медленнее.
+        private float DriftProgress(float seconds)
+        {
+            if (config.maxZoom <= 0f || config.zoomPerSecond <= 0f) return 0f;
+            return 1f - Mathf.Exp(-config.zoomPerSecond * Mathf.Max(0f, seconds) / config.maxZoom);
+        }
+
         private bool Ready => canNavigate && !leaving;
         private bool IsLastSlide => index >= data.slides.Count - 1;
         private bool IsLastLine => line >= LineCount(index) - 1;
@@ -167,6 +202,7 @@ namespace ShadowTan.Narrative
             slideEdgeFade.enabled = slide.image != null;
             // Рамка картинки повторяет пропорции спрайта, чтобы градиент лёг ровно по её краям.
             if (slide.image != null) slideFitter.aspectRatio = slide.image.rect.width / slide.image.rect.height;
+            StartDrift();
 
             SetLine(newLine);
             SetCaptionAlpha(1f);
