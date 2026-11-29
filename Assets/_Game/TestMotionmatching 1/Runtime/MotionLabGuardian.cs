@@ -198,24 +198,48 @@ namespace TanShadow.MotionMatchingLab
             }
             Keyboard key = Keyboard.current;
             Mouse mouse = Mouse.current;
+            Gamepad pad = Gamepad.current;
             bool mouseActions = mouse != null && (!orbitCamera || orbitCamera.MouseActionsEnabled);
-            Vector2 move = key == null ? Vector2.zero : new Vector2(
-                (key.dKey.isPressed ? 1f : 0f) - (key.aKey.isPressed ? 1f : 0f),
-                (key.wKey.isPressed ? 1f : 0f) - (key.sKey.isPressed ? 1f : 0f));
+
+            Vector2 padMove = pad != null ? pad.leftStick.ReadValue() : Vector2.zero;
+            bool padActive = pad != null && (padMove.sqrMagnitude > .02f
+                || pad.buttonSouth.isPressed || pad.buttonEast.isPressed || pad.buttonWest.isPressed
+                || pad.buttonNorth.isPressed || pad.rightShoulder.isPressed || pad.leftStickButton.isPressed);
+
+            Vector2 move;
+            bool walk, sprint, left, right, grab, dive, gesture;
+            if (padActive)
+            {
+                move = padMove;
+                walk = padMove.magnitude < .55f;
+                sprint = pad.leftStickButton.isPressed || pad.rightTrigger.isPressed;
+                left = pad.buttonWest.wasPressedThisFrame;
+                right = pad.buttonEast.wasPressedThisFrame;
+                grab = enableBarAction && pad.rightShoulder.wasPressedThisFrame;
+                dive = pad.buttonSouth.wasPressedThisFrame;
+                gesture = pad.buttonNorth.wasPressedThisFrame;
+            }
+            else
+            {
+                move = key == null ? Vector2.zero : new Vector2(
+                    (key.dKey.isPressed ? 1f : 0f) - (key.aKey.isPressed ? 1f : 0f),
+                    (key.wKey.isPressed ? 1f : 0f) - (key.sKey.isPressed ? 1f : 0f));
+                walk = key != null && (key.leftAltKey.isPressed || key.rightAltKey.isPressed);
+                sprint = key != null && (key.leftShiftKey.isPressed || key.rightShiftKey.isPressed);
+                left = (mouseActions && mouse.leftButton.wasPressedThisFrame)
+                    || (movementCamera && key != null && key.fKey.wasPressedThisFrame);
+                right = mouseActions && mouse.rightButton.wasPressedThisFrame;
+                grab = enableBarAction && key != null && key.eKey.wasPressedThisFrame;
+                dive = key != null && key.spaceKey.wasPressedThisFrame;
+                gesture = key != null && key.qKey.wasPressedThisFrame;
+            }
             if (movementCamera)
             {
                 Vector3 world = Quaternion.Euler(0f, MovementYaw, 0f)
                                 * new Vector3(move.x, 0f, move.y);
                 move = new Vector2(world.x, world.z);
             }
-            Tick(move, key != null && (key.leftAltKey.isPressed || key.rightAltKey.isPressed),
-                key != null && (key.leftShiftKey.isPressed || key.rightShiftKey.isPressed),
-                (mouseActions && mouse.leftButton.wasPressedThisFrame)
-                    || (movementCamera && key != null && key.fKey.wasPressedThisFrame),
-                mouseActions && mouse.rightButton.wasPressedThisFrame,
-                enableBarAction && key != null && key.eKey.wasPressedThisFrame,
-                key != null && key.spaceKey.wasPressedThisFrame, Time.deltaTime,
-                key != null && key.qKey.wasPressedThisFrame);
+            Tick(move, walk, sprint, left, right, grab, dive, Time.deltaTime, gesture);
         }
 
         public void Tick(Vector2 move, bool walk, bool sprint, bool left, bool right, bool grab, bool divePressed, float deltaTime,

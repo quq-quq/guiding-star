@@ -176659,6 +176659,7 @@ GameObject:
   - component: {fileID: 2142286447}
   - component: {fileID: 2142286446}
   - component: {fileID: 2142286445}
+  - component: {fileID: 2142286450}
   m_Layer: 6
   m_Name: Guardian Player
   m_TagString: Player
@@ -176992,6 +176993,20 @@ Transform:
   - {fileID: 529718035}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &2142286450
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2142286444}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b58428edbb4504ba084880bafbcf067d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TanShadow.Summer.SummerGamepadRumble
+  guardian: {fileID: 2142286447}
+  strength: 1
 --- !u!1 &2144396159
 GameObject:
   m_ObjectHideFlags: 0
