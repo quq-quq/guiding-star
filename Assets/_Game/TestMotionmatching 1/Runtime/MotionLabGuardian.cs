@@ -12,9 +12,11 @@ namespace TanShadow.MotionMatchingLab
     {
         public enum Clip { Idle, Walk, Run, LeftSlash, RightSlash, JumpToBar, Hang, Stab, Dive, Rise, PalmUp }
         public event Action<MotionLabGuardian, Clip> SlashContact;
+        public event Action<Vector3> SlashStarted;
 
         [SerializeField, Range(.1f, .9f)] float leftSlashContact = .46f;
         [SerializeField, Range(.1f, .9f)] float rightSlashContact = .40f;
+        [SerializeField, Range(1f, 3f)] float slashPlaybackSpeed = 1f;
         enum State { Ground, Attack, Align, Jump, Hang, Stab, Dive, Rise, Gesture, IdleBridge }
 
         [Serializable]
@@ -39,6 +41,9 @@ namespace TanShadow.MotionMatchingLab
         [SerializeField] Transform visualOffset, visualRoot, takeoff;
         [SerializeField] AnimationClip[] clips;
         [SerializeField] bool enableBarAction = true;
+        [SerializeField] bool directionalDive;
+        [SerializeField, Min(1f)] float diveWindupSpeed = 1f;
+        const float DiveTakeoffTime = .33f;
         [SerializeField] Transform movementCamera;
         [SerializeField] Travel jump, dive, rise;
         [SerializeField] GuardianLocomotionData locomotion;
@@ -230,8 +235,9 @@ namespace TanShadow.MotionMatchingLab
                     break;
                 case State.Attack:
                     float hitTime = clips[(int)active].length * (active == Clip.LeftSlash ? leftSlashContact : rightSlashContact);
-                    if (time < hitTime && time + dt >= hitTime) contact = active;
-                    if (Ended(dt)) Begin(State.Ground, Clip.Idle, .105f);
+                    float attackDelta = dt * slashPlaybackSpeed;
+                    if (time < hitTime && time + attackDelta >= hitTime) contact = active;
+                    if (Ended(attackDelta)) Begin(State.Ground, Clip.Idle, .105f);
                     break;
                 case State.Gesture:
                     if (Ended(dt)) Begin(State.Ground, Clip.Idle, .105f);
@@ -249,7 +255,8 @@ namespace TanShadow.MotionMatchingLab
                     if (Ended(dt)) Begin(State.Hang, Clip.Hang, .08f);
                     break;
                 case State.Dive:
-                    AdvanceTravel(dive, State.Rise, Clip.Rise, .065f, dt);
+                    float windupStep = Mathf.Clamp((DiveTakeoffTime - time) / diveWindupSpeed, 0f, dt);
+                    AdvanceTravel(dive, State.Rise, Clip.Rise, .065f, dt + windupStep * (diveWindupSpeed - 1f));
                     break;
                 case State.Rise:
                     AdvanceTravel(rise, State.Ground, Clip.Idle, .105f, dt);
@@ -295,12 +302,21 @@ namespace TanShadow.MotionMatchingLab
                 }
                 if (divePressed)
                 {
-                    RequestGroundAction(Clip.Dive);
+                    if (directionalDive)
+                    {
+                        StopMovement();
+                        if (input.sqrMagnitude > .001f)
+                            transform.rotation = Quaternion.LookRotation(new Vector3(input.x, 0f, input.y));
+                        StartGroundAction(Clip.Dive);
+                    }
+                    else RequestGroundAction(Clip.Dive);
                     return;
                 }
                 if (left || right)
                 {
-                    RequestGroundAction(right ? Clip.RightSlash : Clip.LeftSlash);
+                    Clip slash = right ? Clip.RightSlash : Clip.LeftSlash;
+                    if (slashPlaybackSpeed > 1f) StartGroundAction(slash);
+                    else RequestGroundAction(slash);
                     return;
                 }
                 if (gesturePressed && (HasMotionMatching || (active == Clip.Idle && input.sqrMagnitude <= .001f)))
@@ -405,11 +421,12 @@ namespace TanShadow.MotionMatchingLab
                     break;
                 case Clip.Dive:
                     journeyStart = transform.position;
-                    Begin(State.Dive, Clip.Dive, .085f);
+                    Begin(State.Dive, Clip.Dive, .085f / diveWindupSpeed);
                     break;
                 case Clip.LeftSlash:
                 case Clip.RightSlash:
-                    Begin(State.Attack, clip, .075f);
+                    Begin(State.Attack, clip, .075f / slashPlaybackSpeed);
+                    SlashStarted?.Invoke(transform.forward);
                     break;
                 case Clip.PalmUp:
                     Begin(State.Gesture, Clip.PalmUp, .14f);
@@ -496,7 +513,7 @@ namespace TanShadow.MotionMatchingLab
         {
             Array.Copy(weights, startWeights, ClipCount);
             active = clip;
-            if (weights[(int)clip] < .08f)
+            if (weights[(int)clip] < .08f || (slashPlaybackSpeed > 1f && clip is Clip.LeftSlash or Clip.RightSlash))
                 times[(int)clip] = offset;
             blendLength = duration;
             blendTime = 0f;
@@ -516,8 +533,10 @@ namespace TanShadow.MotionMatchingLab
                 Clip clip = (Clip)i;
                 bool gait = clip is Clip.Walk or Clip.Run;
                 bool loop = gait || clip is Clip.Idle or Clip.Hang;
-                if (!(target && state == State.Align) && (!gait || advanceStride))
-                    times[i] += dt * (gait ? pace : 1f);
+                if (target && state == State.Dive && diveWindupSpeed > 1f)
+                    times[i] = time;
+                else if (!(target && state == State.Align) && (!gait || advanceStride))
+                    times[i] += dt * (gait ? pace : (clip is Clip.LeftSlash or Clip.RightSlash ? slashPlaybackSpeed : 1f));
                 times[i] = loop ? times[i] % clips[i].length : Math.Min(times[i], clips[i].length);
                 playables[i].SetTime(times[i]);
             }

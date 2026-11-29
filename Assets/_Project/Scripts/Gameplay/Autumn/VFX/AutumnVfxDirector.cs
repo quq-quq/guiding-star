@@ -65,6 +65,7 @@ namespace ShadowTan.Gameplay.Autumn
         public void StopEffects()
         {
             stopped = true;
+            if (monument) monument.ClearVolume();
             if (vegetation) vegetation.Stop();
             if (eyes) eyes.Stop();
             if (leaves) leaves.Running = false;
