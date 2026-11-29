@@ -269,7 +269,7 @@ namespace TanShadow.Spring
                 }
                 // The spine and IK only update once for each rendered pose.
                 Look(dt);
-                Pose();
+                PoseBody();
                 PawIK();
                 return;
             }
@@ -280,7 +280,7 @@ namespace TanShadow.Spring
             Advance(dt);
             PearlStep(dt);
             Look(dt);
-            Pose();
+            PoseBody();
             PawIK();
         }
 
@@ -382,7 +382,7 @@ namespace TanShadow.Spring
             maneuverStartU = diveStartU = float.MaxValue; maneuverEndU = -1f; passedExit = -1;
             nextPush = clock + Random.Range(calmSeconds.x, calmSeconds.y);
             nextGlance = clock + Random.Range(glanceSeconds.x, glanceSeconds.y);
-            Pose();
+            PoseBody();
         }
 
         // С шаром — начать так, чтобы скоро до него добраться: спуском вдоль ущелья (с той стороны, куда больше места катить)
@@ -1778,7 +1778,7 @@ namespace TanShadow.Spring
             }
         }
 
-        void Pose()
+        void PoseBody()
         {
             if (!rigReady || track.Count < 2) return;
             bool smoothPatrol = patrolReady && scriptedMotion == ScriptedMotion.None;

@@ -111,7 +111,7 @@ namespace TanShadow.Spring
             patrolTime = 0f;
             pushArmed = pushTriggered = pushDone = false;
             nextGlance = clock + glanceSeconds.x;
-            Pose();
+            PoseBody();
         }
 
         float OpeningRadius => Mathf.Clamp(TurnInset - 1.5f, 8f, 16f);

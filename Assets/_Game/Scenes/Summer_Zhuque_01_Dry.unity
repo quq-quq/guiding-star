@@ -36942,7 +36942,7 @@ Light:
   m_Enabled: 1
   serializedVersion: 13
   m_Type: 1
-  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_Color: {r: 1, g: 0.8, b: 0.58, a: 1}
   m_Intensity: 7500
   m_Range: 10
   m_SpotAngle: 30
@@ -77060,6 +77060,55 @@ MonoBehaviour:
   m_Offset: {x: 0, y: 0, z: 0}
   m_Size: {x: 6.4369483, y: 5.934663, z: 0.42868775}
   m_FadeFactor: 1
+--- !u!1 &881634462
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 881634464}
+  - component: {fileID: 881634463}
+  m_Layer: 0
+  m_Name: Hell haze (orange fog)
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &881634463
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 881634462}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 172515602e62fb746b5d573b38a5fe58, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.RenderPipelines.Core.Runtime::UnityEngine.Rendering.Volume
+  m_IsGlobal: 1
+  priority: 50
+  blendDistance: 0
+  weight: 1
+  sharedProfile: {fileID: 11400000, guid: 86d0375e85bbf4b1d8cd8d6a3e42ff47, type: 2}
+--- !u!4 &881634464
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 881634462}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1001 &883388426
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -116375,6 +116424,63 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1445623763}
   m_Mesh: {fileID: 150063969055328205, guid: 9b85563f5ba78a44ba1743c325eb4270, type: 3}
+--- !u!1001 &1447957506
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 3456847260219673943, guid: 06c4bba188ca54117a3ac6270294d99f, type: 3}
+      propertyPath: m_Name
+      value: Spring look stack
+      objectReference: {fileID: 0}
+    - target: {fileID: 6141601583360277998, guid: 06c4bba188ca54117a3ac6270294d99f, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6141601583360277998, guid: 06c4bba188ca54117a3ac6270294d99f, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6141601583360277998, guid: 06c4bba188ca54117a3ac6270294d99f, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6141601583360277998, guid: 06c4bba188ca54117a3ac6270294d99f, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 6141601583360277998, guid: 06c4bba188ca54117a3ac6270294d99f, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6141601583360277998, guid: 06c4bba188ca54117a3ac6270294d99f, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6141601583360277998, guid: 06c4bba188ca54117a3ac6270294d99f, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6141601583360277998, guid: 06c4bba188ca54117a3ac6270294d99f, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6141601583360277998, guid: 06c4bba188ca54117a3ac6270294d99f, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6141601583360277998, guid: 06c4bba188ca54117a3ac6270294d99f, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 06c4bba188ca54117a3ac6270294d99f, type: 3}
 --- !u!1001 &1448234160
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -169334,6 +169440,55 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2016757802}
   m_Mesh: {fileID: -2901033224541671751, guid: 5214927eb8c4a3645b2e2a5f8e305318, type: 3}
+--- !u!1 &2018710817
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2018710819}
+  - component: {fileID: 2018710818}
+  m_Layer: 0
+  m_Name: Solar grade
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &2018710818
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2018710817}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 172515602e62fb746b5d573b38a5fe58, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.RenderPipelines.Core.Runtime::UnityEngine.Rendering.Volume
+  m_IsGlobal: 1
+  priority: 60
+  blendDistance: 0
+  weight: 1
+  sharedProfile: {fileID: 11400000, guid: 6a8f47db6bed3499cad356b7382c4f3a, type: 2}
+--- !u!4 &2018710819
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2018710817}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1001 &2019161177
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -176504,6 +176659,7 @@ GameObject:
   - component: {fileID: 2142286447}
   - component: {fileID: 2142286446}
   - component: {fileID: 2142286445}
+  - component: {fileID: 2142286450}
   m_Layer: 6
   m_Name: Guardian Player
   m_TagString: Player
@@ -176548,6 +176704,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9cd08175467745545bfe2353569c782c, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TanShadow.Seasons.GuardianHeroBridge
+  orbitCamera: {fileID: 0}
+  footsteps: {fileID: 0}
+  countSlashesAtContact: 0
 --- !u!114 &2142286447
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -176562,6 +176721,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::TanShadow.MotionMatchingLab.MotionLabGuardian
   leftSlashContact: 0.46
   rightSlashContact: 0.4
+  slashPlaybackSpeed: 1
   visual: {fileID: 1440145356}
   visualOffset: {fileID: 1110293689}
   visualRoot: {fileID: 1481145812}
@@ -176579,6 +176739,8 @@ MonoBehaviour:
   - {fileID: 6821580503509859127, guid: 012d82efe12b7dc459fcf0c7276acc96, type: 3}
   - {fileID: -623603649343465320, guid: 949c2efff5bf65c408877a7c41a73950, type: 3}
   enableBarAction: 0
+  directionalDive: 0
+  diveWindupSpeed: 1
   movementCamera: {fileID: 1015515563}
   jump:
     samples:
@@ -176831,6 +176993,20 @@ Transform:
   - {fileID: 529718035}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &2142286450
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2142286444}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b58428edbb4504ba084880bafbcf067d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TanShadow.Summer.SummerGamepadRumble
+  guardian: {fileID: 2142286447}
+  strength: 1
 --- !u!1 &2144396159
 GameObject:
   m_ObjectHideFlags: 0
@@ -176925,3 +177101,6 @@ SceneRoots:
   - {fileID: 2146633719}
   - {fileID: 2142286449}
   - {fileID: 243016240}
+  - {fileID: 1447957506}
+  - {fileID: 881634464}
+  - {fileID: 2018710819}

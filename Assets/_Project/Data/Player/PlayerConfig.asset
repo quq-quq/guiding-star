@@ -22,7 +22,7 @@ MonoBehaviour:
   steepSlideSpeed: 4
   coyoteTime: 0.1
   rollCooldown: 0.6
-  rollDistance: 4
+  rollDistance: 5.5
   rollDuration: 2.3166668
   rollSpeedCurve:
     serializedVersion: 2
@@ -53,7 +53,7 @@ MonoBehaviour:
   diveDodge: 1
   diveTakeoffTime: 0.32
   diveSlideEndTime: 1.02
-  diveLiftSpeed: 3.2
+  diveLiftSpeed: 4.2
   diveGravity: 14
   attackDuration: 0.5
   attackHitWindowStart: 0.15
