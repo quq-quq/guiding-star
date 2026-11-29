@@ -1,0 +1,36 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 57cd176cd2d59044da8d7f864d64b900, type: 3}
+  m_Name: PauseConfig
+  m_EditorClassIdentifier: ShadowTan.UI::ShadowTan.UI.PauseConfig
+  fonts: {fileID: 11400000, guid: bc1bd53ee0dbb554a8bc48c107b655b7, type: 2}
+  loadingConfig: {fileID: 11400000, guid: 864ed0203166ab9458aaf3b55b25a216, type: 2}
+  mainMenuScene: 01_MainMenu
+  hintRu: "\u041F\u0430\u0443\u0437\u0430"
+  hintZh: "\u6682\u505C"
+  continueRu: "\u041F\u0440\u043E\u0434\u043E\u043B\u0436\u0438\u0442\u044C"
+  continueZh: "\u7EE7\u7EED"
+  exitRu: "\u0412\u044B\u0439\u0442\u0438"
+  exitZh: "\u9000\u51FA"
+  litText: {r: 1, g: 1, b: 1, a: 1}
+  litSecondary: {r: 0.6, g: 0.6, b: 0.6, a: 1}
+  dimText: {r: 0.45, g: 0.45, b: 0.45, a: 1}
+  dimSecondary: {r: 0.28, g: 0.28, b: 0.28, a: 1}
+  escPressSeconds: 0.12
+  escHoldSeconds: 0.08
+  escReleaseSeconds: 0.15
+  hintHideSeconds: 0.35
+  hintShowSeconds: 0.35
+  dimAlpha: 0.8
+  panelFadeSeconds: 0.3
+  selectSeconds: 0.15
+  pauseAudio: 1

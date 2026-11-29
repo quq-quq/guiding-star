@@ -153,6 +153,8 @@
 | Камера | `Data/Camera/CameraProfile_*` | нет | §21 |
 | Что сохраняется | `SaveData` + миграция | да | §23.6 |
 | Перевод | `Localization/Tables/*` | нет | §24 |
+| Пауза: тексты, затемнение, тайминги Esc и кнопок | `Data/UI/PauseConfig` | нет | §20.3.2 |
+| Пауза: вид и раскладка | Префаб `Prefabs/UI/PauseMenu` (пересобирается `ShadowTan/Setup/UI/Build Pause Menu Prefab`) | нет | §20.3.2 |
 
 ---
 
@@ -3739,6 +3741,23 @@ TransitionService.выполнитьПодЗаливкой(профиль, ра�
 | «В главное меню» | Подтверждение → `MainMenu`. Прогресс внутри боя теряется (он не сохраняется), прогресс побеждённых колоссов сохранён |
 
 Пауза открывается действием `Pause`. Недоступна во время переходов, финалов, загрузки.
+
+**Сейчас (заглушка до `UIRouter`/`GameFlow`).** Пауза сделана на UGUI, как слайд-шоу. Настоящий `PauseScreen` с «Настройками» и подтверждением выхода ещё не сделан.
+
+| Что | Где |
+|---|---|
+| Код | `Scripts/UI/Pause/` (сборка `ShadowTan.UI`): `PauseMenu` (логика, время, ввод), `PauseEscHint` (Esc в углу), `PauseButton` (кнопка-рамка), `PauseConfig` |
+| Данные | `Data/UI/PauseConfig`: тексты RU/ZH, цвета, тайминги, `dimAlpha` [Tbd]; шрифты — из `SlideshowConfig` |
+| Префаб | `Prefabs/UI/PauseMenu` — собирает `Scripts/Editor/UI/PauseMenuBuilder` (`ShadowTan/Setup/UI/Build Pause Menu Prefab`) |
+| Спрайты | `UI/Sprites/Input/UI_Key_Esc_{Active,Inactive}`, `UI/Sprites/Frames/UI_Frame_{Active,Inactive}` (9-slice, рамка 220 px) |
+| Сцены | `Spring_Qinglong`, `Summer_Zhuque_01_Dry`, `Summer_Zhuque_02_Lava`, `Autumn_Baihu`, `Winter_Xuanwu` — меню `ShadowTan/Setup/UI/Add Pause Menu To Heroine Scenes`. Космос и слайд-шоу — без паузы |
+
+- Пока играешь за героиню, в левом верхнем углу горит клавиша Esc, справа белым «Пауза», под ним серым «暂停».
+- Esc (`Gameplay/Pause`): `timeScale = 0`, `AudioListener.pause`, курсор отпускается, все включённые действия ввода, кроме паузы, выключаются. Клавиша прожимается (светящийся спрайт гаснет до тёмного и загорается), подсказка гаснет. Экран темнеет (чёрный слой `dimAlpha`), внизу справа «Продолжить» (выбрана) и «Выйти».
+- A/D или стрелки (`UI/Navigate`) — выбор: светящаяся рамка и яркий текст у выбранной, тёмная рамка и тусклый текст у другой. Enter (`UI/Submit`) — действие. Esc (`UI/Cancel`) — продолжить.
+- «Продолжить»: время, звук, ввод, курсор возвращаются; подсказка Esc плавно появляется. «Выйти»: `01_MainMenu` под чёрной заливкой `LoadingCover` (Yin) с точкой. Прогресс боя не сохраняется.
+- Паузу нельзя открыть, пока идёт заливка `LoadingCover` или время уже остановлено (`timeScale = 0`). Заливки `YinYangCover` из `_Game` пауза не видит: её сборка недоступна из `ShadowTan.UI`.
+- Всё анимируется по немасштабированному времени. UI смешивается в линейном цвете, поэтому `dimAlpha` 0.8 даёт лёгкое затемнение, а 0.55 почти не заметно.
 
 #### 20.3.3 `SettingsScreen` (`Settings.uxml`)
 

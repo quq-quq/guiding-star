@@ -1,0 +1,19 @@
+{
+    "name": "ShadowTan.UI",
+    "rootNamespace": "ShadowTan.UI",
+    "references": [
+        "ShadowTan.Core",
+        "ShadowTan.Narrative",
+        "Unity.InputSystem",
+        "UnityEngine.UI"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
