@@ -12,5 +12,5 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d516591041d4947ea8d08c284f1dadd0, type: 3}
   m_Name: VerticalSliceFlow
   m_EditorClassIdentifier: ShadowTan.Narrative::ShadowTan.Narrative.VerticalSliceFlowConfig
-  startInSpring: 1
+  startInSpring: 0
   springScene: Spring_Qinglong

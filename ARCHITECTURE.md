@@ -2892,18 +2892,19 @@ Heart.приУдареМечом(удар):
   → Spring_Qinglong → победа → [голос звезды] Space_AfterQinglong (спавн на востоке) → подлёт к МКС
   → Slideshow_Zhuque → Summer_Zhuque_01_Dry → победа → [голос звезды] Space_AfterZhuque (юг) → МКС
   → Slideshow_Baihu  → Autumn_Baihu         → победа → [голос звезды] Space_AfterBaihu  (запад) → МКС
-  → Slideshow_Xuanwu → Winter_Xuanwu        → победа → [голос звезды] Space_AfterXuanwu (север) → МКС
+  → Slideshow_Xuanwu → Winter_new 1         → победа → [голос звезды] Space_AfterXuanwu (север) → МКС
   → Slideshow_Finale → [голос звезды: Finale, ToBeContinued] → 01_MainMenu
 ```
 
-Все эти сцены — в Build Settings, `01_MainMenu` — первой. «Голос звезды» — §19.6.
+Все эти сцены (14) — в Build Settings, `01_MainMenu` — первой. «Голос звезды» — §19.6. Вертикальный срез выключен: `Resources/VerticalSliceFlow.asset` → `startInSpring = false`, «Новая игра» идёт через Intro.
 
 **Переход сезон → космос.**
-- Колосс убит: `SpringDragonEncounter`, `ZhuqueEncounter` и `BaihuEncounter` вызывают `SeasonProgress.MarkDefeated(сезон)`.
+- Колосс убит: `SpringDragonEncounter`, `ZhuqueEncounter`, `BaihuEncounter` и `XuanwuEncounter` вызывают `SeasonProgress.MarkDefeated(сезон)`.
 - Тогда объект `Victory → space` (`Seasons/VictoryToSpace`) в сцене сезона грузит `Space_After<босс>` под белой заливкой.
 - Победа сама показывается белым экраном с чёрной точкой, поэтому для игрока это одна белая загрузка.
 - Серый мир и пеший возврат (I-7, I-8) при этом не показываются. Если они нужны, переход надо отложить до выхода из локации.
-- Зима: в цепочке игры теперь `Winter_new 1` (`Slideshow_xuanwu.nextScene`, `SlideshowScenesBuilder`), она в Build Settings сразу после `Winter_Xuanwu`; старая сцена в Build Settings оставлена. Победа уводит в `Space_AfterXuanwu`.
+- Зима: в цепочке игры теперь `Winter_new 1` (`Slideshow_xuanwu.nextScene`, `SlideshowScenesBuilder`), старая `Winter_Xuanwu` убрана из Build Settings (в неё ничего не ведёт). Победа уводит в `Space_AfterXuanwu`.
+- Весна: `Victory → space` в `Spring_Qinglong` уводит в космос сразу после победы, поэтому экран победы весны (`SpringVictoryScreen`, у выхода) в цепочке не показывается.
 - Объекты расставляет меню `Tools/Tan Shadow/Space/Wire season victories to space`.
 
 **Космические сцены.** Их четыре, по одной после каждого босса. Собирает меню `Tools/Tan Shadow/Space/Build 4 space scenes` (`Scripts/Editor/SpaceSceneBuilder`). Сцены пересобираются целиком; `SpaceTuning`, если он уже есть, билдер не трогает. В каждой сцене:
