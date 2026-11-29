@@ -14,19 +14,20 @@ using UnityEngine.Rendering.HighDefinition;
 // Яркость неба — на SpaceSceneBuilder.SkyOverCameraEV выше фиксированной экспозиции камеры сцены, как в космосе.
 public static class BossConstellationSkies
 {
-    const string SceneDir = "Assets/_Game/Scenes";
     const string ArtDir = "Assets/_Game/Art/Space";
     const string VolumeName = "Space sky (constellations)";
     const float Priority = 100f;
     const float DefaultCameraEV = 10f;
 
+    // Сцена уровня → босс, чьё небо на ней.
     static readonly string[,] Levels =
     {
-        { "Spring_Qinglong", "Qinglong" },
-        { "Summer_Zhuque_01_Dry", "Zhuque" },
-        { "Summer_Zhuque_02_Lava", "Zhuque" },
-        { "Autumn_Baihu", "Baihu" },
-        { "Winter_Xuanwu", "Xuanwu" },
+        { "Assets/_Game/Scenes/Spring_Qinglong.unity", "Qinglong" },
+        { "Assets/_Game/Scenes/Summer_Zhuque_01_Dry.unity", "Zhuque" },
+        { "Assets/_Game/Scenes/Summer_Zhuque_02_Lava.unity", "Zhuque" },
+        { "Assets/_Game/Scenes/Autumn_Baihu.unity", "Baihu" },
+        { "Assets/_Project/Scenes/Seasons/Autumn/Autumn_Gameplay.unity", "Baihu" },
+        { "Assets/_Game/Scenes/Winter_Xuanwu.unity", "Xuanwu" },
     };
 
     [MenuItem("Tools/Tan Shadow/Space/Apply constellation skies to boss levels")]
@@ -36,34 +37,38 @@ public static class BossConstellationSkies
         if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
 
         for (int i = 0; i < Levels.GetLength(0); i++)
-        {
-            string sceneName = Levels[i, 0], boss = Levels[i, 1];
-            string scenePath = SceneDir + "/" + sceneName + ".unity";
-            if (!File.Exists(scenePath)) { Debug.LogWarning("Boss skies: нет сцены " + scenePath); continue; }
-
-            var sky = SpaceSceneBuilder.ImportSky(ArtDir + "/Sky_Boss_" + boss + ".hdr");
-            var scene = EditorSceneManager.OpenScene(scenePath, OpenSceneMode.Single);
-
-            GameObject holder = null;
-            foreach (var go in scene.GetRootGameObjects())
-                if (go.name == VolumeName) holder = go;
-            float cameraEV = SceneCameraEV(holder);
-
-            var profile = Profile(sceneName, sky, cameraEV + SpaceSceneBuilder.SkyOverCameraEV);
-            if (holder == null) holder = new GameObject(VolumeName);
-            var volume = holder.GetComponent<Volume>();
-            if (volume == null) volume = holder.AddComponent<Volume>();
-            volume.isGlobal = true;
-            volume.priority = Priority;
-            volume.weight = 1f;
-            volume.sharedProfile = profile;
-            EditorUtility.SetDirty(volume);
-
-            EditorSceneManager.MarkSceneDirty(scene);
-            EditorSceneManager.SaveScene(scene);
-            Debug.Log($"Boss skies: {sceneName} — небо {boss}, камера EV {cameraEV}, HDRI EV {cameraEV + SpaceSceneBuilder.SkyOverCameraEV}");
-        }
+            ApplyTo(Levels[i, 0], Levels[i, 1]);
         AssetDatabase.SaveAssets();
+    }
+
+    // Ставит небо босса на одну сцену: открывает её, добавляет/обновляет Volume и сохраняет.
+    public static void ApplyTo(string scenePath, string boss)
+    {
+        if (!File.Exists(scenePath)) { Debug.LogWarning("Boss skies: нет сцены " + scenePath); return; }
+        string sceneName = Path.GetFileNameWithoutExtension(scenePath);
+
+        var sky = SpaceSceneBuilder.ImportSky(ArtDir + "/Sky_Boss_" + boss + ".hdr");
+        var scene = EditorSceneManager.OpenScene(scenePath, OpenSceneMode.Single);
+
+        GameObject holder = null;
+        foreach (var go in scene.GetRootGameObjects())
+            if (go.name == VolumeName) holder = go;
+        float cameraEV = SceneCameraEV(holder);
+
+        var profile = Profile(sceneName, sky, cameraEV + SpaceSceneBuilder.SkyOverCameraEV);
+        if (holder == null) holder = new GameObject(VolumeName);
+        var volume = holder.GetComponent<Volume>();
+        if (volume == null) volume = holder.AddComponent<Volume>();
+        volume.isGlobal = true;
+        volume.priority = Priority;
+        volume.weight = 1f;
+        volume.sharedProfile = profile;
+        EditorUtility.SetDirty(volume);
+
+        EditorSceneManager.MarkSceneDirty(scene);
+        EditorSceneManager.SaveScene(scene);
+        AssetDatabase.SaveAssets();
+        Debug.Log($"Boss skies: {sceneName} — небо {boss}, камера EV {cameraEV}, HDRI EV {cameraEV + SpaceSceneBuilder.SkyOverCameraEV}");
     }
 
     // Фиксированная экспозиция камеры из глобального профиля сцены с самым высоким приоритетом (кроме нашего).
@@ -100,6 +105,7 @@ public static class BossConstellationSkies
         env.skyType.Override((int)SkyType.HDRI);
         env.cloudType.Override(0);   // облака дневного профиля (лето) над космосом не нужны
         env.skyAmbientMode.Override(SkyAmbientMode.Dynamic);
+        Add<VolumetricClouds>().enable.Override(false);   // объёмные облака дневного профиля тоже закрывают космос
         var hdri = Add<HDRISky>();
         hdri.hdriSky.Override(sky);
         hdri.exposure.Override(skyEV);
