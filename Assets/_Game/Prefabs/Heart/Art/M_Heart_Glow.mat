@@ -34,7 +34,7 @@ Material:
     - _RattleBands: 0
     - _Translucency: 0.38
     m_Colors:
-    - _CoreColor: {r: 1, g: 0.145, b: 0.031, a: 1}
-    - _GlowColor: {r: 0.77, g: 0.013, b: 0.025, a: 1}
+    - _CoreColor: {r: 1, g: 0.035, b: 0.022, a: 1}
+    - _GlowColor: {r: 1, g: 0.008, b: 0.022, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

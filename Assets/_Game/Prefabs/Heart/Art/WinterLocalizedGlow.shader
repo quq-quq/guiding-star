@@ -88,7 +88,7 @@ Shader "TanShadow/Winter/Localized Glow"
                                      min(distanceToGroove.z, distanceToGroove.w));
                 float fade = smoothstep(0.828, 0.848, station) * (1.0 - smoothstep(0.948, 0.964, station));
                 float seam = exp(-distance * distance);
-                return fade * float3(seam, 0.085 + 0.52 * seam, exp(-3.5 * distance * distance));
+                return fade * float3(0.54 + 0.46 * seam, 0.40 + 0.52 * seam, exp(-3.5 * distance * distance));
             }
 
             float4 Frag(Varyings input) : SV_Target

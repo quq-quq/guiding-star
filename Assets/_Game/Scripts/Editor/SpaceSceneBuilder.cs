@@ -42,7 +42,7 @@ public static class SpaceSceneBuilder
         new[] { "Spring_Qinglong" },
         new[] { "Summer_Zhuque_01_Dry", "Summer_Zhuque_02_Lava" },
         new[] { "Autumn_Baihu" },
-        new[] { "Winter_Xuanwu" },
+        new[] { "Winter_Xuanwu", "Winter_new 1" },
     };
 
     // Солнце высоко: освещает станцию с любой стороны света. Станция повёрнута на 45°, чтобы ни с одной

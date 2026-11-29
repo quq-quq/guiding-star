@@ -2851,6 +2851,35 @@ Heart.приУдареМечом(удар):
 - [ ] Туман на маршруте, метель на панцире, красная погремушка и сердце, белая вспышка.
 - [ ] Отдельное серое состояние всей зоны, исходная композиция узнаваема.
 
+#### 13.4.15 Реализация (прототип на `Winter_new 1`)
+
+Общего `EncounterDirector` в коде нет — зима сделана, как и другие сезоны, одним испытанием (`Scripts/Winter`):
+
+| Класс | Что делает |
+|---|---|
+| `XuanwuEncounter` | Директор: фазы змеи и черепахи (`XuanwuState`), счёт 3 + 1, смерти, сброс, победа. Героиню видит через `HeroBridge` |
+| `XuanwuSnake` | Тело змеи поверх `WinterSnakeRig`: суставы идут цепочкой по следу головы на той же глубине под снегом, что и в позе сцены (видны только хребты). Поза змеи в сцене — она же поза гибели |
+| `XuanwuTuning` | Все числа боя (`Data/Winter/XuanwuTuning.asset`), неутверждённые — [Tbd] |
+| `XuanwuRidgeGrabPoint` | Хребет для хвата; включается после гибели змеи |
+| `XuanwuWeather` | Туман маршрута ↔ метель на панцире (два глобальных Volume с `Fog` + снег у камеры) |
+
+Сборка сцены — меню `Tools/Tan Shadow/Winter/Setup Xuanwu Encounter` (`Scripts/Editor/XuanwuEncounterSetup`): объект «Xuanwu Encounter» с директором, `YinYangCover`, `DeadWorld`, импульсом камеры, центром панциря, точкой возрождения, 11 хребтами вдоль позы змеи, всплесками снега и погодой; на `WinterSnake` — `XuanwuSnake`.
+
+**Героиня** — `Guardian Player` с motion matching (копия из `MotionMatchingLab`, как летом и весной; рост ≈1,9 м): `MotionLabGuardian` (без действия с перекладиной: `enableBarAction` выключен — перекладины в зиме нет), `GuardianHeroBridge`, приёмник событий клипов `GuardianAnimationEvents` на аниматоре `Idle`. Мост сообщает взмах, когда героиня переходит в атаку (`IsSlashing`), и держит зацеп по E. Камера — `SpringFollowCamera` на `Main Camera`, движение — относительно неё.
+
+Отличия от описания выше (прототип):
+- **Старт боя** — героиня на панцире: земля под ней не ниже `shellEntryHeight` в радиусе `shellRadius` (вместо `EncounterStartTrigger`).
+- **Бросок змеи и уклонение** — голова выныривает и целится `strikeTelegraph` (0,8 с), траектория фиксируется за `strikeCommitTime` (0,4 с) до броска, сам бросок `strikeCutTime` (0,55 с), укус — если героиня ближе `strikeLethalRadius` (2 м) к траектории пасти. Уворачиваются рывком-нырком (пробел) вбок: в `Winter_new 1` траектория `dive` у `Guardian Player` растянута в 3 раза по горизонтали (≈4,3 м вместо 1,4 м) — переопределение в сцене, общий код и префаб не менялись. У нырка ≈0,3 с замаха без движения, поэтому спасает рывок от появления головы до начала броска; рывок в момент броска не успевает. Повторный запуск `MotionLabGuardianSetup` на этой сцене вернёт короткий нырок.
+- **Удар** засчитывается по взмаху (`HeroBridge.SwingStarted`), если цель ближе `swordReach` и в пределах `swordAngle` от взгляда.
+- **Хват за хребет** — `HeroBridge.GrabHeld` рядом с хребтом (`ridgeGrabRadius`): у героини с motion matching — E, у `LegacyHeroBridge` — `Player/Block`; пока держится, управление выключено (Q-5).
+- **Качка панциря** — панцирь это террейн, поэтому он не качается: толчки камеры и сила вниз по склону (`HeroBridge.Push`).
+- **Смерть от падения** — любой полёт выше `fallKillHeight` (ущелья, обрывы, край панциря, пустота за дырами террейна) вместо отдельных `KillVolume`.
+- **Мёртвый мир** — `DeadWorld` красит голову и лапу; террейны заменяются копиями данных с одним серым слоем (ассеты не меняются); сердце и змея исчезают; погода выключается; `SeasonProgress.MarkDefeated(Winter)`.
+- **Победа → космос** — как в других сезонах: объект «Victory → space» (`VictoryToSpace`: зима, `Space_AfterXuanwu`, `LoadingCoverConfig`, без возврата к выходу) ловит `SeasonProgress.Defeated` и под белой загрузкой открывает космос после Сюаньу. Ставит его меню `Setup Xuanwu Encounter`, а также `Wire season victories to space` (в его списке зимы теперь `Winter_Xuanwu` и `Winter_new 1`).
+- **Старт уровня** — `Player` стоит в начале южной долины (−485, 53, 35), лицом на север; долину с юга замыкает каменная перемычка у края террейна. Камера — `SpringFollowCamera`, как в `Winter_Xuanwu`; пауза — префаб `PauseMenu` (`PauseMenuBuilder.HeroineScenes`); свет — мягкий белый (`SoftWhiteLighting.BossScenes`); небо — космос с созвездиями Сюаньу (`BossConstellationSkies`).
+- **Возрождение** — точка «Hero spawn» у подъёма от головы на панцирь ([Tbd], Q-4).
+- **Звук** — синтезированные заглушки `PlaceholderSynth` с именами кью из §13.4.11.
+
 ---
 
 ### 13.5 Космос · МКС (прототип)
@@ -2874,7 +2903,7 @@ Heart.приУдареМечом(удар):
 - Тогда объект `Victory → space` (`Seasons/VictoryToSpace`) в сцене сезона грузит `Space_After<босс>` под белой заливкой.
 - Победа сама показывается белым экраном с чёрной точкой, поэтому для игрока это одна белая загрузка.
 - Серый мир и пеший возврат (I-7, I-8) при этом не показываются. Если они нужны, переход надо отложить до выхода из локации.
-- У зимы испытания ещё нет: `VictoryToSpace` в `Winter_Xuanwu` стоит, но победу никто не сообщает.
+- Зима: в цепочке игры теперь `Winter_new 1` (`Slideshow_xuanwu.nextScene`, `SlideshowScenesBuilder`), она в Build Settings сразу после `Winter_Xuanwu`; старая сцена в Build Settings оставлена. Победа уводит в `Space_AfterXuanwu`.
 - Объекты расставляет меню `Tools/Tan Shadow/Space/Wire season victories to space`.
 
 **Космические сцены.** Их четыре, по одной после каждого босса. Собирает меню `Tools/Tan Shadow/Space/Build 4 space scenes` (`Scripts/Editor/SpaceSceneBuilder`). Сцены пересобираются целиком; `SpaceTuning`, если он уже есть, билдер не трогает. В каждой сцене:
@@ -2919,7 +2948,7 @@ Heart.приУдареМечом(удар):
 | подлёт | 12 м до корпуса |
 | скорость | 25 м/с, с Shift — ×4, с Ctrl — ÷4 |
 
-**Небо уровней боссов.** На уровнях боссов (`Spring_Qinglong`, `Summer_Zhuque_01_Dry` и `02_Lava`, `Autumn_Baihu` и `Seasons/Autumn/Autumn_Gameplay`, `Winter_Xuanwu`) вместо дневного неба — тот же космос, но только с созвездиями своего босса, раскиданными по всему видимому небу: самое крупное — у зенита, остальные по кругу на разной высоте, не ниже 25° над горизонтом; созвездия здесь крупнее, чем в космосе (`Art/Space/Sky_Boss_<босс>.hdr`): из ущелья и кальдеры видно небо над головой. Меню `Tools/Tan Shadow/Space/Apply constellation skies to boss levels` (`Scripts/Editor/BossConstellationSkies`) кладёт в сцену отдельный глобальный Volume «Space sky (constellations)» (приоритет 100, профиль `Art/Space/Space sky <сцена>.asset`): HDRI-небо, облака (и обычные, и объёмные) выключены, яркость неба — экспозиция камеры сцены + `SkyOverCameraEV`. Дневной профиль сцены не меняется; выключить объект — вернётся прежнее небо. Одну сцену можно обновить из кода: `BossConstellationSkies.ApplyTo(<путь сцены>, <босс>)`. Свет уровней — мягкий белый, как в космосе: меню `Tools/Tan Shadow/Lighting/Apply soft white lighting to boss levels` (`Scripts/Editor/SoftWhiteLighting`) делает солнце белым с мягкими ослабленными тенями (яркость не меняет), заливку неба — белой (20 % солнца), добавляет встречную заливку (12 %) и объём «Sky lighting (soft white)» на слое `SkyLighting` с градиентным небом на 50 % солнца (`Art/Space/Sky lighting <сцена>.asset`). Огни лавы и прочие точечные источники не трогаются. Все доли — [Tbd].
+**Небо уровней боссов.** На уровнях боссов (`Spring_Qinglong`, `Summer_Zhuque_01_Dry` и `02_Lava`, `Autumn_Baihu` и `Seasons/Autumn/Autumn_Gameplay`, `Winter_Xuanwu` и `Winter_new 1`) вместо дневного неба — тот же космос, но только с созвездиями своего босса, раскиданными по всему видимому небу: самое крупное — у зенита, остальные по кругу на разной высоте, не ниже 25° над горизонтом; созвездия здесь крупнее, чем в космосе (`Art/Space/Sky_Boss_<босс>.hdr`): из ущелья и кальдеры видно небо над головой. Меню `Tools/Tan Shadow/Space/Apply constellation skies to boss levels` (`Scripts/Editor/BossConstellationSkies`) кладёт в сцену отдельный глобальный Volume «Space sky (constellations)» (приоритет 100, профиль `Art/Space/Space sky <сцена>.asset`): HDRI-небо, облака (и обычные, и объёмные) выключены, яркость неба — экспозиция камеры сцены + `SkyOverCameraEV`. Дневной профиль сцены не меняется; выключить объект — вернётся прежнее небо. Одну сцену можно обновить из кода: `BossConstellationSkies.ApplyTo(<путь сцены>, <босс>)`. Свет уровней — мягкий белый, как в космосе: меню `Tools/Tan Shadow/Lighting/Apply soft white lighting to boss levels` (`Scripts/Editor/SoftWhiteLighting`) делает солнце белым с мягкими ослабленными тенями (яркость не меняет), заливку неба — белой (20 % солнца), добавляет встречную заливку (12 %) и объём «Sky lighting (soft white)» на слое `SkyLighting` с градиентным небом на 50 % солнца (`Art/Space/Sky lighting <сцена>.asset`). Огни лавы и прочие точечные источники не трогаются. Все доли — [Tbd].
 
 **Единая гладкость.** Чтобы блики везде были одинаковыми, у всех освещаемых материалов и слоёв террейна в сценах Build Settings одна гладкость — `UnifySmoothness.Value` = 0.3 [Tbd] (меню `Tools/Tan Shadow/Lighting/Unify smoothness (all scenes)`, `Scripts/Editor/UnifySmoothness`). Если гладкость шла из маски, диапазон `_SmoothnessRemapMin..Max` сжат в это значение, вклад детальной карты и карты шероховатости убран; у Autodesk Interactive шероховатость = 1 − 0.3. Металличность не менялась; Unlit, VFX, частицы и декали не трогаются. Новые материалы в сценах — прогнать меню ещё раз.
 

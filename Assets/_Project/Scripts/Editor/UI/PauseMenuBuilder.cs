@@ -35,6 +35,7 @@ namespace ShadowTan.EditorTools
             "Assets/_Game/Scenes/Summer_Zhuque_02_Lava.unity",
             "Assets/_Game/Scenes/Autumn_Baihu.unity",
             "Assets/_Game/Scenes/Winter_Xuanwu.unity",
+            "Assets/_Game/Scenes/Winter_new 1.unity",
         };
 
         [MenuItem("ShadowTan/Setup/UI/Build Pause Menu Prefab")]

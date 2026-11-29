@@ -31,7 +31,7 @@ public static class SoftWhiteLighting
 
     const string SceneDir = "Assets/_Game/Scenes";
     static readonly string[] BossScenes =
-        { "Spring_Qinglong", "Summer_Zhuque_01_Dry", "Summer_Zhuque_02_Lava", "Autumn_Baihu", "Winter_Xuanwu" };
+        { "Spring_Qinglong", "Summer_Zhuque_01_Dry", "Summer_Zhuque_02_Lava", "Autumn_Baihu", "Winter_Xuanwu", "Winter_new 1" };
 
     [MenuItem("Tools/Tan Shadow/Lighting/Apply soft white lighting to boss levels")]
     public static void ApplyToBossLevels()

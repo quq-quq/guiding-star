@@ -14,31 +14,43 @@ namespace TanShadow.Seasons
         AttackExecutor attacks;
         CharacterController body;
         InputAction attackPress;   // своя копия кнопки удара: карта контроллера выключается вместе с ним
+        InputAction grabHold;      // зацеп — кнопка блока: у этого контроллера отдельной кнопки нет
 
         public override bool IsDodging => controller != null && controller.State == PlayerState.Dash;
         public override bool AttackPressed => attackPress != null && attackPress.WasPressedThisFrame();
+        public override bool GrabHeld => grabHold != null && grabHold.IsPressed();
 
         void Awake()
         {
             controller = GetComponent<PlayerController>();
             attacks = GetComponent<AttackExecutor>();
             body = GetComponent<CharacterController>();
-            if (controller.controls != null) attackPress = controller.controls.FindAction("Player/Attack", true).Clone();
+            if (controller.controls != null)
+            {
+                attackPress = controller.controls.FindAction("Player/Attack", true).Clone();
+                grabHold = controller.controls.FindAction("Player/Block", false)?.Clone();
+            }
         }
 
         void OnEnable()
         {
             if (attacks != null) attacks.PhaseChanged += OnAttackPhase;
             attackPress?.Enable();
+            grabHold?.Enable();
         }
 
         void OnDisable()
         {
             if (attacks != null) attacks.PhaseChanged -= OnAttackPhase;
             attackPress?.Disable();
+            grabHold?.Disable();
         }
 
-        void OnDestroy() => attackPress?.Dispose();
+        void OnDestroy()
+        {
+            attackPress?.Dispose();
+            grabHold?.Dispose();
+        }
 
         void OnAttackPhase(AttackPhase phase)
         {

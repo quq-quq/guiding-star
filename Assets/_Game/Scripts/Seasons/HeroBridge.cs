@@ -36,6 +36,17 @@ namespace TanShadow.Seasons
         // через Body. false — отпустить: героиня падает под своей гравитацией.
         public abstract void SetCarried(bool carried);
 
+        // Кнопка зацепа держится (зима: героиня держится за хребет, пока качается панцирь).
+        public virtual bool GrabHeld => false;
+
+        // Сдвинуть героиню внешней силой (зима: соскальзывание с панциря).
+        public virtual void Push(Vector3 displacement)
+        {
+            var capsule = Body.GetComponent<CharacterController>();
+            if (capsule != null && capsule.enabled) capsule.Move(displacement);
+            else Body.position += displacement;
+        }
+
         protected void RaiseSwingStarted(Vector3 direction)
         {
             direction.y = 0f;

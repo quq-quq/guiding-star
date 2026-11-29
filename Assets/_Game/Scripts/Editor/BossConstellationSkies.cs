@@ -28,6 +28,7 @@ public static class BossConstellationSkies
         { "Assets/_Game/Scenes/Autumn_Baihu.unity", "Baihu" },
         { "Assets/_Project/Scenes/Seasons/Autumn/Autumn_Gameplay.unity", "Baihu" },
         { "Assets/_Game/Scenes/Winter_Xuanwu.unity", "Xuanwu" },
+        { "Assets/_Game/Scenes/Winter_new 1.unity", "Xuanwu" },
     };
 
     [MenuItem("Tools/Tan Shadow/Space/Apply constellation skies to boss levels")]
