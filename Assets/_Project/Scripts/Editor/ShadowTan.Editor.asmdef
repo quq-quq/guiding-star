@@ -1,0 +1,26 @@
+{
+    "name": "ShadowTan.Editor",
+    "rootNamespace": "ShadowTan.EditorTools",
+    "references": [
+        "ShadowTan.Core",
+        "ShadowTan.Combat",
+        "ShadowTan.Player",
+        "ShadowTan.Gameplay.Autumn",
+        "ShadowTan.Narrative",
+        "Unity.RenderPipelines.Core.Runtime",
+        "Unity.RenderPipelines.HighDefinition.Runtime",
+        "UnityEngine.UI",
+        "Unity.InputSystem"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
