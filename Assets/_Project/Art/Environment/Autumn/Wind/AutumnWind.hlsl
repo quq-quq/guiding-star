@@ -9,6 +9,8 @@ float _AutumnWindGust;
 float4 _AutumnWindEditorClock;
 float4 _AutumnImpulseCenter;
 float4 _AutumnImpulseDirection;
+float4 _AutumnOpeningCenter;
+float4 _AutumnOpeningAxis;
 
 float AutumnWindWave(float2 worldXZ, float noise, float time, float speedMultiplier)
 {
@@ -41,6 +43,27 @@ float3 AutumnBambooImpulse(float3 positionOS, float2 plantPoint, float heightMas
     float rhythm = lerp(0.5 + 0.5 * sin(_AutumnImpulseDirection.z * 18.0), 1.0, leap);
     float2 offset = axis * falloff * heightMask * rhythm * _AutumnImpulseCenter.w;
     return positionOS + TransformWorldToObjectDir(float3(offset.x, 0, offset.y), false);
+}
+
+float3 AutumnBambooOpening(float3 positionOS, float3 world)
+{
+    if (_AutumnOpeningCenter.w <= 0.0) return positionOS;
+
+    float3 delta = world - _AutumnOpeningCenter.xyz;
+    float2 side = _AutumnOpeningAxis.xy;
+    float2 towardTrail = float2(side.y, -side.x);
+    float across = dot(delta.xz, side);
+    float depth = dot(delta.xz, towardTrail);
+    float nearFace = (1.0 - smoothstep(1.1, 2.65, abs(across)))
+                   * smoothstep(-2.1, -0.55, depth) * (1.0 - smoothstep(2.7, 4.2, depth));
+    float nearHead = 1.0 - smoothstep(1.0, 3.65, abs(delta.y));
+    float rooted = smoothstep(0.10, 1.50, world.y);
+    float push = nearFace * nearHead * rooted * _AutumnOpeningCenter.w;
+    float split = across >= 0.0 ? 1.0 : -1.0;
+    float moveSide = min(1.15, max(0.0, 1.65 - abs(across)));
+    float moveBack = 1.48 * (1.0 - smoothstep(0.14, 0.78, abs(across)));
+    float2 offset = (side * split * moveSide - towardTrail * moveBack) * push;
+    return positionOS + TransformWorldToObjectDir(float3(offset.x, 0.0, offset.y), false);
 }
 
 void AutumnGrass_float(float3 PositionOS, float4 Color, float Time, out float3 BentPositionOS)
@@ -76,7 +99,8 @@ float3 AutumnBamboo(float3 positionOS, float time, bool hasLeaves)
         sway += sin(flutterPhase) * flexibility * flutterAmplitude;
     }
 
-    return AutumnBambooImpulse(AutumnWindDisplace(positionOS, sway), rootXZ, bend);
+    float3 world = GetAbsolutePositionWS(TransformObjectToWorld(positionOS));
+    return AutumnBambooOpening(AutumnBambooImpulse(AutumnWindDisplace(positionOS, sway), rootXZ, bend), world);
 }
 
 void AutumnBambooLeaf_float(float3 PositionOS, float Time, out float3 BentPositionOS)
@@ -122,7 +146,7 @@ void AutumnForestCulm_float(float3 PositionOS, float2 UV, float3 NormalOS, float
     float3 world = GetAbsolutePositionWS(TransformObjectToWorld(PositionOS));
     float height = lerp(max(world.y, (UV.y - 0.5) * 0.49), world.y, cap);
     float heightMask = saturate(height / 15.0) * aboveRoot;
-    BentPositionOS = AutumnBambooImpulse(AutumnWindDisplace(PositionOS, AutumnBakedBambooSway(world.xz, heightMask, Time)), world.xz, heightMask);
+    BentPositionOS = AutumnBambooOpening(AutumnBambooImpulse(AutumnWindDisplace(PositionOS, AutumnBakedBambooSway(world.xz, heightMask, Time)), world.xz, heightMask), world);
 }
 
 void AutumnForestLeaves_float(float3 PositionOS, float2 UV, float Time, out float3 BentPositionOS)
@@ -133,7 +157,7 @@ void AutumnForestLeaves_float(float3 PositionOS, float2 UV, float Time, out floa
     float clock = lerp(Time, _AutumnWindEditorClock.x, _AutumnWindEditorClock.y);
     float phase = dot(world.xz, float2(1.45, 0.88)) + world.y * 0.52 + clock * _AutumnWindSpeed * 2.45;
     float flutter = sin(phase) * AutumnCardHeight(UV.y) * lerp(0.04, 0.09, _AutumnWindStrength);
-    BentPositionOS = AutumnBambooImpulse(AutumnWindDisplace(PositionOS, bend + flutter), world.xz, heightMask);
+    BentPositionOS = AutumnBambooOpening(AutumnBambooImpulse(AutumnWindDisplace(PositionOS, bend + flutter), world.xz, heightMask), world);
 }
 
 void AutumnBakedFoliage_float(float2 UV, UnityTexture2D BaseMap, float4 Tint,

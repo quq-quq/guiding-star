@@ -61,6 +61,11 @@ namespace TanShadow.Autumn
         public YinYangCover cover;
         public DeadWorld world;
         [SerializeField] bool eyesOnlyInEyesPhase;
+        [SerializeField] bool continuousTiger;
+        [SerializeField] LayerMask bambooEdgeMask;
+        [SerializeField] LayerMask ambushGroundMask;
+        [Tooltip("Seconds to show the monument landing before the victory cover. Zero keeps the original cut.")]
+        [SerializeField, Min(0f)] float monumentLandingReveal;
 
         [Header("Отладка")]
         [Tooltip("Показывать состояние тигра в углу экрана (F3 — переключить). Только редактор и dev-сборка")]
@@ -100,6 +105,24 @@ namespace TanShadow.Autumn
         public bool RustleIsRelocation { get; private set; }
         public bool EyesOnlyInEyesPhase => eyesOnlyInEyesPhase;
 
+        bool HasCommittedAmbush => State == BaihuState.Eyes || State == BaihuState.Gong ||
+            State == BaihuState.Pounce || State == BaihuState.Knocked || State == BaihuState.Retreat ||
+            State == BaihuState.Stunned || State == BaihuState.MonumentFall || State == BaihuState.Withdraw;
+
+        public bool TryGetTrailBambooOpening(out Vector3 point, out Vector3 direction)
+        {
+            bool opening = IsTrailPresentation && (State == BaihuState.Rustle || State == BaihuState.Eyes || State == BaihuState.Gong);
+            direction = Inward(groundPoint).normalized;
+            point = groundPoint - direction * .30f + Vector3.up * 2.35f;
+            if (opening)
+            {
+                point.y = State == BaihuState.Rustle ? point.y : ThreatPoint.y;
+                Vector3 view = Flat(hero.Body.position - point).normalized;
+                direction = Vector3.RotateTowards(direction, view, 45f * Mathf.Deg2Rad, 0f);
+            }
+            return opening;
+        }
+
         float timer;
         float flightTime;
         int side;                     // с какой стороны тропы тигр: -1 слева, +1 справа
@@ -113,6 +136,14 @@ namespace TanShadow.Autumn
         float knockRoll;              // на какой бок падает: ±
         bool fellEventSent, gotUpEventSent;
         bool monumentLanded;
+        const float TrailRevealTime = .43f;
+        const float TrailRustleTime = .23f;
+        const float RevealTime = .78f;
+        const float WindupTime = .64f;
+        Vector3 heading, windupFrom, hideFrom, hideTo, windupDirection, knockStartFacing;
+        float revealTime, hideDuration, crouch;
+        bool IsTrailPresentation => continuousTiger && Zone == BaihuZone.Trail;
+        float CurrentRevealTime => IsTrailPresentation ? TrailRevealTime : RevealTime;
         bool relocating;              // тигр переползает за героиней: агрессия и взмахи не сбрасываются
 
         void Awake()
@@ -140,7 +171,7 @@ namespace TanShadow.Autumn
 
             float dt = Time.deltaTime;
             var zone = IsInArena(hero.Body.position) ? BaihuZone.Arena : BaihuZone.Trail;
-            if (zone != Zone)
+            if (zone != Zone && (!continuousTiger || !HasCommittedAmbush))
             {
                 Zone = zone;
                 // Сменилась зона, пока тигр только готовился: он уходит и появится снова уже по правилам новой зоны.
@@ -163,28 +194,42 @@ namespace TanShadow.Autumn
                 case BaihuState.Rustle:
                     // Переползая вслед за героиней, тигр продолжает «заряжаться»: бегство не откладывает прыжок.
                     if (relocating) Aggro = Mathf.Min(1f, Aggro + dt / tuning.aggroFillTime);
-                    if (Zone == BaihuZone.Trail && HeroLeftBehind(groundPoint)) { RelocateAhead(); break; }
+                    if (IsTrailPresentation && TrailAmbushPassed()) { HideAfterCooldown(); break; }
+                    if (!IsTrailPresentation && Zone == BaihuZone.Trail && HeroLeftBehind(groundPoint)) { RelocateAhead(); break; }
                     if (Zone == BaihuZone.Arena && HeroOnOtherSide()) { RelocateToHeroSide(); break; }
                     timer -= dt;
                     if (timer <= 0f) ShowEyes();
                     break;
 
                 case BaihuState.Eyes:
+                    if (TrailAmbushPassed()) { Conceal(.48f); break; }
                     Aggro = Mathf.Min(1f, Aggro + dt / tuning.aggroFillTime);
-                    if (peek != null) { peek.Face(hero.Body.position); peek.SetAggro(Aggro); }
-                    if (Zone == BaihuZone.Trail && Aggro < 1f && HeroLeftBehind(groundPoint)) { RelocateAhead(); break; }
-                    if (Zone == BaihuZone.Arena && Aggro < 1f && HeroOnOtherSide()) { RelocateToHeroSide(); break; }
-                    if (Aggro >= 1f)
+                    if (continuousTiger) TickAmbush(dt);
+                    else if (peek != null) { peek.Face(hero.Body.position); peek.SetAggro(Aggro); }
+                    if (!continuousTiger && Aggro < 1f)
+                    {
+                        if (IsTrailPresentation && TrailAmbushPassed()) { HideAfterCooldown(); break; }
+                    if (!IsTrailPresentation && Zone == BaihuZone.Trail && HeroLeftBehind(groundPoint)) { RelocateAhead(); break; }
+                        if (Zone == BaihuZone.Arena && HeroOnOtherSide()) { RelocateToHeroSide(); break; }
+                    }
+                    if (Aggro >= 1f && (!continuousTiger || revealTime >= CurrentRevealTime))
                     {
                         Enter(BaihuState.Gong);
-                        timer = tuning.gongToPounce;
+                        timer = continuousTiger ? WindupTime : tuning.gongToPounce;
+                        if (continuousTiger)
+                        {
+                            windupFrom = tigerBody.position;
+                            windupDirection = -heading;
+                        }
                         GongStruck?.Invoke(ThreatPoint);
                     }
                     break;
 
                 case BaihuState.Gong:
-                    if (peek != null) { peek.Face(hero.Body.position); peek.SetAggro(1f); }
+                    if (TrailAmbushPassed()) { Conceal(.48f); break; }
                     timer -= dt;
+                    if (continuousTiger) TickWindup(dt);
+                    else if (peek != null) { peek.Face(hero.Body.position); peek.SetAggro(1f); }
                     if (timer <= 0f) BeginPounce();
                     break;
 
@@ -195,7 +240,8 @@ namespace TanShadow.Autumn
                 case BaihuState.Withdraw:
                     DecayAggro(dt);
                     timer -= dt;
-                    if (timer <= 0f) GoHidden(UnityEngine.Random.Range(tuning.reappearDelay.x, tuning.reappearDelay.y));
+                    if (continuousTiger) TickConcealment();
+                    else if (timer <= 0f) HideAfterCooldown();
                     break;
 
                 case BaihuState.Knocked:
@@ -209,7 +255,9 @@ namespace TanShadow.Autumn
                     float t = Mathf.Clamp01(timer / moveDuration);
                     // Прыжок дугой: нос вверх на взлёте, вниз на приземлении.
                     Vector3 leap = Vector3.Lerp(moveFrom, moveTo, t) + Vector3.up * (tuning.retreatLeapHeight * 4f * t * (1f - t));
-                    PlaceTiger(leap, moveTo - moveFrom, Mathf.Lerp(-20f, 20f, t));
+                    if (continuousTiger)
+                        heading = Vector3.RotateTowards(heading, Flat(moveTo - moveFrom).normalized, dt * 7f, 0f);
+                    PlaceTiger(leap, continuousTiger ? heading : moveTo - moveFrom, Mathf.Lerp(-20f, 20f, t));
                     if (body != null) body.Leap(t);
                     if (t >= 1f)
                     {
@@ -230,6 +278,7 @@ namespace TanShadow.Autumn
                         Enter(BaihuState.MonumentFall);
                         timer = 0f;
                         monumentLanded = false;
+                        if (monumentLandingReveal > 0f && body != null) body.Glow(2.4f);
                         MonumentFalling?.Invoke(monument.HitBounds.center);
                     }
                     break;
@@ -239,7 +288,12 @@ namespace TanShadow.Autumn
                     float fall = Mathf.Clamp01(timer / tuning.monumentFallDuration);
                     monument.SetFall(fall);
                     // Белая янь — за несколько кадров до того, как столб накроет тигра.
-                    if (timer >= tuning.monumentFallDuration - tuning.cutLeadTime) Win();
+                    if (monumentLandingReveal > 0f)
+                    {
+                        if (fall >= 1f) NotifyMonumentLanded();
+                        if (timer >= tuning.monumentFallDuration + monumentLandingReveal) Win();
+                    }
+                    else if (timer >= tuning.monumentFallDuration - tuning.cutLeadTime) Win();
                     break;
             }
         }
@@ -263,13 +317,15 @@ namespace TanShadow.Autumn
         }
 
         // Тигр переползает в траве вперёд, к героине. Агрессия и засчитанные взмахи сохраняются.
+        bool TrailAmbushPassed() => IsTrailPresentation && hero.Body.position.z > groundPoint.z + 1.1f;
+
         void RelocateAhead()
         {
             HideEyes();
             relocating = true;
             groundPoint = PickTrailPoint();
             ThreatPoint = groundPoint;
-            timer = tuning.trailRelocateTime;
+            timer = IsTrailPresentation ? TrailRustleTime : tuning.trailRelocateTime;
             Enter(BaihuState.Rustle);
             RustleIsRelocation = true;
             Rustled?.Invoke(groundPoint);
@@ -279,7 +335,7 @@ namespace TanShadow.Autumn
         {
             groundPoint = Zone == BaihuZone.Arena ? PickArenaPoint() : PickTrailPoint();
             ThreatPoint = groundPoint;
-            timer = tuning.rustleDuration;
+            timer = IsTrailPresentation ? TrailRustleTime : tuning.rustleDuration;
             Enter(BaihuState.Rustle);
             RustleIsRelocation = false;
             Rustled?.Invoke(groundPoint);
@@ -288,7 +344,14 @@ namespace TanShadow.Autumn
         void ShowEyes()
         {
             Vector3 eyesPosition = groundPoint + Vector3.up * tuning.eyesHeight;
-            if (peek != null) peek.Show(eyesPosition, hero.Body.position, Inward(groundPoint));
+            if (continuousTiger)
+            {
+                revealTime = 0f;
+                heading = AmbushHeading();
+                TickAmbush(0f);
+                eyesPosition = ThreatPoint;
+            }
+            else if (peek != null) peek.Show(eyesPosition, hero.Body.position, Inward(groundPoint));
             ThreatPoint = eyesPosition;
             if (!relocating) Swings = 0;
             relocating = false;
@@ -300,11 +363,19 @@ namespace TanShadow.Autumn
         {
             Vector3 h = hero.Body.position;
             side = UnityEngine.Random.value < 0.5f ? -1 : 1;
-            float z = h.z + UnityEngine.Random.Range(tuning.trailAhead.x, tuning.trailAhead.y);
+            float z = h.z + (IsTrailPresentation ? UnityEngine.Random.Range(8.5f, 10.5f)
+                : UnityEngine.Random.Range(tuning.trailAhead.x, tuning.trailAhead.y));
             if (arenaCenter != null)
                 z = Mathf.Min(z, arenaCenter.position.z - arenaRadius - 2f);
             float axisX = arenaCenter != null ? arenaCenter.position.x : 0f;
-            return new Vector3(axisX + side * tuning.trailEyesSideOffset, h.y, z);
+            var point = new Vector3(axisX + side * tuning.trailEyesSideOffset, h.y, z);
+            if (!continuousTiger) return point;
+
+            var center = GroundAt(new Vector3(axisX, h.y, z));
+            if (Physics.SphereCast(center + Vector3.up * 1.5f, .55f, Vector3.right * side,
+                    out var stem, 7f, bambooEdgeMask, QueryTriggerInteraction.Ignore))
+                point.x = stem.point.x + side * .50f;
+            return GroundAt(point);
         }
 
         // Арена: тигр выходит с той же стороны столба, что и героиня, — столб у неё за спиной.
@@ -312,14 +383,17 @@ namespace TanShadow.Autumn
         Vector3 PickArenaPoint()
         {
             Vector3 c = arenaCenter.position;
-            float angle = HeroArenaAngle() + UnityEngine.Random.Range(-tuning.arenaSameSideSpread, tuning.arenaSameSideSpread);
+            float spread = continuousTiger ? Mathf.Min(tuning.arenaSameSideSpread, 12f) : tuning.arenaSameSideSpread;
+            float angle = HeroArenaAngle() + UnityEngine.Random.Range(-spread, spread);
             // Не из прохода на тропу: там нет травы.
             float fromEntrance = Mathf.DeltaAngle(arenaEntranceAngle, angle);
             if (Mathf.Abs(fromEntrance) < 18f) angle = arenaEntranceAngle + (fromEntrance >= 0f ? 18f : -18f);
             eyesAngle = angle;
-            float r = arenaRadius + UnityEngine.Random.Range(tuning.arenaEyesDepth.x, tuning.arenaEyesDepth.y);
+            float depth = continuousTiger ? .65f : UnityEngine.Random.Range(tuning.arenaEyesDepth.x, tuning.arenaEyesDepth.y);
+            float r = arenaRadius + depth;
             float a = angle * Mathf.Deg2Rad;
-            return new Vector3(c.x + Mathf.Cos(a) * r, c.y, c.z + Mathf.Sin(a) * r);
+            var point = new Vector3(c.x + Mathf.Cos(a) * r, c.y, c.z + Mathf.Sin(a) * r);
+            return continuousTiger ? GroundAt(point) : point;
         }
 
         float HeroArenaAngle()
@@ -346,9 +420,80 @@ namespace TanShadow.Autumn
 
         // ---------------- Отпугивание ----------------
 
+        Vector3 GroundAt(Vector3 point)
+        {
+            if (Physics.Raycast(point + Vector3.up * 5f, Vector3.down, out var hit,
+                    12f, ambushGroundMask, QueryTriggerInteraction.Ignore))
+                point.y = hit.point.y;
+            return point;
+        }
+
+        Vector3 AmbushHeading()
+        {
+            var inward = Inward(groundPoint).normalized;
+            var toHero = Flat(hero.Body.position - groundPoint);
+            return toHero.sqrMagnitude < .01f ? inward
+                : Vector3.RotateTowards(inward, toHero.normalized, 37f * Mathf.Deg2Rad, 0f);
+        }
+
+        void TickAmbush(float dt)
+        {
+            revealTime += dt;
+            heading = Vector3.RotateTowards(heading, AmbushHeading(), dt * 2.3f, 0f);
+            float reveal = Mathf.SmoothStep(0f, 1f, revealTime / CurrentRevealTime);
+            ShowTiger();
+            PlaceTiger(tigerBody.position, heading);
+            crouch = Mathf.Lerp(.78f, .30f, reveal) + Aggro * .06f;
+            body.Crouch(crouch);
+
+            Vector3 headOffset = Flat(body.HeadPoint - tigerBody.position);
+            float depth = IsTrailPresentation ? Mathf.Lerp(2.35f, .30f, reveal) : Mathf.Lerp(3.4f, .72f, reveal);
+            Vector3 headBoundary = groundPoint - Inward(groundPoint).normalized * depth;
+            PlaceTiger(GroundAt(headBoundary - headOffset), heading);
+            body.Glow(IsTrailPresentation ? Mathf.Lerp(.75f, 3f, reveal) : Mathf.Lerp(.35f, 1.9f, reveal));
+            ThreatPoint = body.HeadPoint;
+        }
+
+        void TickWindup(float dt)
+        {
+            float t = Mathf.Clamp01(1f - timer / WindupTime);
+            heading = Vector3.RotateTowards(heading, AmbushHeading(), dt * 2.8f, 0f);
+            Vector3 back = windupFrom + windupDirection * (1.35f * Mathf.SmoothStep(0f, 1f, t / .9f));
+            PlaceTiger(GroundAt(back), heading);
+            body.Crouch(WindupCrouch(t));
+            ThreatPoint = body.HeadPoint;
+        }
+
+        float WindupCrouch(float t) => Mathf.Lerp(crouch, 1f, Mathf.SmoothStep(0f, 1f, t));
+
+        void Conceal(float seconds)
+        {
+            if (State == BaihuState.Gong)
+                crouch = WindupCrouch(Mathf.Clamp01(1f - timer / WindupTime));
+            hideFrom = tigerBody.position;
+            hideTo = GroundAt(hideFrom - Inward(groundPoint).normalized * 5.3f);
+            hideDuration = timer = Mathf.Max(.1f, seconds);
+            Enter(BaihuState.Withdraw);
+            EyesHidden?.Invoke();
+        }
+
+        void TickConcealment()
+        {
+            float progress = Mathf.SmoothStep(0f, 1f, 1f - timer / hideDuration);
+            PlaceTiger(Vector3.Lerp(hideFrom, hideTo, progress), heading);
+            body.Crouch(Mathf.Lerp(crouch, .86f, progress));
+            body.Glow(Mathf.Lerp(1.9f, .3f, progress));
+            if (timer > 0f) return;
+
+            HideTiger();
+            HideAfterCooldown();
+        }
+
+        void HideAfterCooldown() => GoHidden(UnityEngine.Random.Range(tuning.reappearDelay.x, tuning.reappearDelay.y));
+
         void OnHeroSwing(Vector3 direction)
         {
-            if (State != BaihuState.Eyes) return; // начатый прыжок мечом не остановить
+            if (State != BaihuState.Eyes && !(IsTrailPresentation && State == BaihuState.Gong)) return;
             Vector3 to = ThreatPoint - hero.Body.position;
             to.y = 0f;
             if (to.magnitude > tuning.scareRange) return;
@@ -371,6 +516,12 @@ namespace TanShadow.Autumn
         // Отпугнут: тигр не показывается, морда пятится и скрывается в бамбуке.
         void BeginWithdraw()
         {
+            if (continuousTiger)
+            {
+                Conceal(tuning.withdrawDuration);
+                Scared?.Invoke(groundPoint);
+                return;
+            }
             if (peek != null && peek.IsVisible)
             {
                 peek.Withdraw(tuning.withdrawBack, tuning.withdrawSink, tuning.withdrawDuration);
@@ -389,20 +540,20 @@ namespace TanShadow.Autumn
             ShowTiger();
             flightTime = 0f;
             // На тропе тигр не прыгает издалека: если героиня успела убежать, он уже в траве рядом с ней.
-            if (Zone == BaihuZone.Trail && Flat(hero.Body.position - groundPoint).magnitude > tuning.pounceMaxDistance)
+            if (!continuousTiger && Zone == BaihuZone.Trail && Flat(hero.Body.position - groundPoint).magnitude > tuning.pounceMaxDistance)
             {
                 float axisX = arenaCenter != null ? arenaCenter.position.x : 0f;
                 Vector3 h = hero.Body.position;
                 groundPoint = new Vector3(axisX + side * tuning.trailEyesSideOffset, h.y, h.z + 1.5f);
             }
-            pounceBaseY = groundPoint.y;
-            pounceFrom = groundPoint;
+            pounceFrom = continuousTiger ? tigerBody.position : groundPoint;
+            pounceBaseY = pounceFrom.y;
             pounceTarget = PounceAim();
             pounceDir = Flat(pounceTarget - pounceFrom).normalized;
-            PlaceTiger(groundPoint, pounceDir);
+            if (!continuousTiger) PlaceTiger(pounceFrom, pounceDir);
             if (body != null) body.Pounce(0f);
             Enter(BaihuState.Pounce);
-            Pounced?.Invoke(groundPoint);
+            Pounced?.Invoke(pounceFrom);
         }
 
         Vector3 PounceAim()
@@ -414,8 +565,16 @@ namespace TanShadow.Autumn
 
         // Где тигр в плане через time секунд полёта. До героини — ровно pounceDuration с любого расстояния,
         // дальше летит с той же скоростью ещё pounceOvershoot метров.
-        Vector3 PounceFlatAt(float time) =>
-            pounceFrom + (pounceTarget - pounceFrom) * (time / tuning.pounceDuration);
+        Vector3 PounceFlatAt(float time)
+        {
+            if (continuousTiger && time < .13f)
+            {
+                float t = Mathf.Clamp01(time / .13f);
+                // The first part of the leap accelerates out of the crouch and rejoins the normal trajectory.
+                time = .13f * t * t * (2f - t);
+            }
+            return pounceFrom + (pounceTarget - pounceFrom) * (time / tuning.pounceDuration);
+        }
 
         float PounceTotalTime()
         {
@@ -431,8 +590,8 @@ namespace TanShadow.Autumn
 
             // Пока до героини лететь больше pounceCommitTime, тигр доворачивает на неё: ранний рывок не спасает.
             // На тропе — до самого конца: убежать нельзя, спасает только отпугивание.
-            bool homing = (Zone == BaihuZone.Trail && tuning.trailPounceAlwaysHoming) ||
-                          tuning.pounceDuration - flightTime > tuning.pounceCommitTime;
+            bool homing = !IsTrailPresentation && ((Zone == BaihuZone.Trail && tuning.trailPounceAlwaysHoming) ||
+                          tuning.pounceDuration - flightTime > tuning.pounceCommitTime);
             if (homing) pounceTarget = Vector3.MoveTowards(pounceTarget, PounceAim(), tuning.pounceTrackSpeed * dt);
             pounceDir = Flat(pounceTarget - pounceFrom).normalized;
 
@@ -443,13 +602,15 @@ namespace TanShadow.Autumn
             next.y = pounceBaseY + tuning.pounceLeapHeight * 4f * s * (1f - s);
 
             // Столб на пути — тигр врезается в него. Так и побеждают: увернуться, когда за спиной столб.
-            if (monument != null && !monument.HasFallen && SegmentHitsBounds(position, next, monument.HitBounds, tuning.monumentHitTolerance))
+            if (continuousTiger && TryContinuousImpact(position, next, dt)) return;
+            if (!continuousTiger && monument != null && !monument.HasFallen && SegmentHitsBounds(position, next, monument.HitBounds, tuning.monumentHitTolerance))
             {
                 ImpactMonument(position);
                 return;
             }
 
-            PlaceTiger(next, pounceDir, Mathf.Lerp(-20f, 20f, s));
+            if (continuousTiger) heading = Vector3.RotateTowards(heading, pounceDir, dt * 7f, 0f);
+            PlaceTiger(next, continuousTiger ? heading : pounceDir, Mathf.Lerp(-20f, 20f, s));
             if (body != null) body.Pounce(s);
             ThreatPoint = next;
 
@@ -470,9 +631,34 @@ namespace TanShadow.Autumn
             }
         }
 
-        void ImpactMonument(Vector3 from)
+        bool TryContinuousImpact(Vector3 from, Vector3 next, float dt)
         {
-            Vector3 hitPoint = monument.BasePointToward(from);
+            if (!monument || monument.HasFallen) return false;
+
+            Vector3 oldNose = from + Flat(body.HeadPoint - from) + heading * .34f;
+            Vector3 facing = Vector3.RotateTowards(heading, pounceDir, dt * 7f, 0f);
+            Vector3 newNose = oldNose + next - from
+                + (facing - heading) * Mathf.Max(2f, Flat(oldNose - from).magnitude);
+            var bounds = monument.HitBounds;
+            bounds.center = Flat(bounds.center);
+            bounds.size = new Vector3(bounds.size.x + .36f, 1f, bounds.size.z + .36f);
+            Vector3 travel = Flat(newNose - oldNose);
+            if (travel.sqrMagnitude < .000001f) return false;
+            float distance = 0f;
+            if (!bounds.Contains(Flat(oldNose)) &&
+                (!bounds.IntersectRay(new Ray(Flat(oldNose), travel.normalized), out distance) || distance > travel.magnitude))
+                return false;
+
+            float contact = Mathf.Clamp01(distance / travel.magnitude);
+            Vector3 root = Vector3.Lerp(from, next, contact);
+            PlaceTiger(root, Vector3.Slerp(heading, facing, contact));
+            ImpactMonument(root, monument.BasePointToward(Vector3.Lerp(oldNose, newNose, contact)));
+            return true;
+        }
+
+        void ImpactMonument(Vector3 from, Vector3? contactPoint = null)
+        {
+            Vector3 hitPoint = contactPoint ?? monument.BasePointToward(from);
             monument.ApplyHit(from);
             ThreatPoint = hitPoint;
             MonumentHit?.Invoke(monument.Hits, tuning.requiredHits, hitPoint);
@@ -485,9 +671,11 @@ namespace TanShadow.Autumn
             Vector3 away = Flat(from - hitPoint);
             if (away.sqrMagnitude < 0.0001f) away = Flat(hero.Body.position - hitPoint);
             away = away.sqrMagnitude > 0.0001f ? away.normalized : Vector3.back;
-            knockFrom = hitPoint + away * 1.2f;
-            knockFrom.y = pounceBaseY;
+            knockFrom = continuousTiger ? from : hitPoint + away * 1.2f;
+            if (!continuousTiger) knockFrom.y = pounceBaseY;
             knockTo = knockFrom + away * tuning.knockback;
+            if (continuousTiger) knockTo = GroundAt(knockTo);
+            knockStartFacing = tigerBody.forward;
             knockFacing = -away;
             knockRoll = UnityEngine.Random.value < 0.5f ? -85f : 85f;
             // Бредёт вбок вокруг столба, немного отходя от него.
@@ -504,7 +692,8 @@ namespace TanShadow.Autumn
             float k = Mathf.Clamp01(time / tuning.knockFallTime);
             float slide = 1f - (1f - k) * (1f - k);
             Vector3 position = Vector3.Lerp(knockFrom, knockTo, slide) + Vector3.up * (Mathf.Sin(Mathf.PI * k) * 0.8f);
-            PlaceTiger(position, knockFacing, -10f * (1f - k), knockRoll * Mathf.SmoothStep(0f, 1f, k));
+            var facing = continuousTiger ? Vector3.Slerp(knockStartFacing, knockFacing, Mathf.SmoothStep(0f, 1f, k)) : knockFacing;
+            PlaceTiger(position, facing, -10f * (1f - k), knockRoll * Mathf.SmoothStep(0f, 1f, k));
             if (body != null) body.Knock(k, 0f, 0f);
             if (k >= 1f && !fellEventSent)
             {
@@ -556,9 +745,11 @@ namespace TanShadow.Autumn
 
         void BeginRetreat(Vector3 from)
         {
-            from.y = pounceBaseY;
+            if (!continuousTiger) from.y = pounceBaseY;
+            if (continuousTiger) heading = Flat(tigerBody.forward).normalized;
             moveFrom = from;
             moveTo = RetreatHome(from);
+            if (continuousTiger) moveTo = GroundAt(moveTo);
             moveDuration = tuning.retreatDuration;
             timer = 0f;
             Enter(BaihuState.Retreat);
@@ -572,13 +763,13 @@ namespace TanShadow.Autumn
             {
                 Vector3 outward = Flat(from - arenaCenter.position);
                 if (outward.sqrMagnitude < 0.01f) outward = Flat(from - hero.Body.position);
-                Vector3 home = arenaCenter.position + outward.normalized * (arenaRadius + 6f);
+                Vector3 home = arenaCenter.position + outward.normalized * (arenaRadius + (continuousTiger ? 8.5f : 6f));
                 home.y = from.y;
                 return home;
             }
             float axisX = arenaCenter != null ? arenaCenter.position.x : 0f;
             int s = from.x >= axisX ? 1 : -1;
-            return new Vector3(axisX + s * (tuning.trailEyesSideOffset + 5f), from.y, from.z + 3f);
+            return new Vector3(axisX + s * (tuning.trailEyesSideOffset + (continuousTiger ? 8.5f : 5f)), from.y, from.z + 3f);
         }
 
         // ---------------- Исходы ----------------
@@ -607,6 +798,7 @@ namespace TanShadow.Autumn
         public void ResetEncounter()
         {
             if (monument != null) monument.ResetMonument();
+            if (monumentLandingReveal > 0f && body != null) body.Glow(1f);
             Aggro = 0f;
             Swings = 0;
             HideEyes(true);
@@ -628,17 +820,21 @@ namespace TanShadow.Autumn
         {
             // Столб долетает уже под белой янью.
             if (monument != null) monument.SetFall(1f);
-            if (!monumentLanded)
-            {
-                monumentLanded = true;
-                MonumentLanded?.Invoke(ThreatPoint);
-            }
+            NotifyMonumentLanded();
             ApplyVictory();
             yield return null;
         }
 
+        void NotifyMonumentLanded()
+        {
+            if (monumentLanded) return;
+            monumentLanded = true;
+            MonumentLanded?.Invoke(ThreatPoint);
+        }
+
         void ApplyVictory()
         {
+            if (monumentLandingReveal > 0f && body != null) body.Glow(1f);
             HideEyes(true);
             if (world != null) world.ApplyDead();
             SeasonProgress.MarkDefeated(Season.Autumn);

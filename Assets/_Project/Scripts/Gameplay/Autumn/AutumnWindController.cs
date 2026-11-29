@@ -26,6 +26,9 @@ namespace ShadowTan.Gameplay.Autumn
         static readonly int ImpulseCenterId = Shader.PropertyToID("_AutumnImpulseCenter");
         static readonly int ImpulseDirectionId = Shader.PropertyToID("_AutumnImpulseDirection");
 
+        static readonly int OpeningCenterId = Shader.PropertyToID("_AutumnOpeningCenter");
+        static readonly int OpeningAxisId = Shader.PropertyToID("_AutumnOpeningAxis");
+
         static AutumnWindController owner;
 
         public float CurrentStrength { get; private set; }
@@ -33,6 +36,9 @@ namespace ShadowTan.Gameplay.Autumn
         Vector4 impulseCenter;
         Vector2 impulseHeading;
         float impulseStart, impulseDuration;
+        Vector4 openingCenter;
+        Vector2 openingSide;
+        float openingWeight;
 
 #if UNITY_EDITOR
         double nextPreview;
@@ -75,6 +81,7 @@ namespace ShadowTan.Gameplay.Autumn
             Shader.SetGlobalFloat(GustId, 0f);
             Shader.SetGlobalVector(EditorClockId, Vector4.zero);
             Shader.SetGlobalVector(ImpulseCenterId, Vector4.zero);
+            Shader.SetGlobalVector(OpeningCenterId, Vector4.zero);
         }
 
         bool IsActiveScene() => gameObject.scene == SceneManager.GetActiveScene();
@@ -93,6 +100,16 @@ namespace ShadowTan.Gameplay.Autumn
             if (owner == this) Shader.SetGlobalVector(ImpulseCenterId, Vector4.zero);
         }
 
+        public void SetBambooOpening(Vector3 point, Vector3 direction, float weight)
+        {
+            if (weight > 0f)
+            {
+                openingCenter = new Vector4(point.x, point.y, point.z, 0f);
+                openingSide = new Vector2(-direction.z, direction.x).normalized;
+            }
+            openingWeight = Mathf.Clamp01(weight);
+        }
+
         void Publish(float time, bool editMode)
         {
             owner = this;
@@ -109,6 +126,7 @@ namespace ShadowTan.Gameplay.Autumn
             Shader.SetGlobalFloat(FrequencyId, frequency);
             Shader.SetGlobalFloat(GustId, Gust);
             Shader.SetGlobalVector(EditorClockId, editMode ? new Vector4(time, 1f, 0f, 0f) : Vector4.zero);
+            PublishBambooOpening(editMode);
             if (editMode || impulseCenter.w <= 0f) return;
             float progress = Mathf.Clamp01((Time.time - impulseStart) / impulseDuration);
             if (progress >= 1f)
@@ -121,6 +139,14 @@ namespace ShadowTan.Gameplay.Autumn
             center.w *= envelope;
             Shader.SetGlobalVector(ImpulseCenterId, center);
             Shader.SetGlobalVector(ImpulseDirectionId, new Vector4(impulseHeading.x, impulseHeading.y, progress, 0f));
+        }
+
+        void PublishBambooOpening(bool editMode)
+        {
+            float speed = openingWeight > openingCenter.w ? 5.5f : 3.3f;
+            openingCenter.w = editMode ? 0f : Mathf.MoveTowards(openingCenter.w, openingWeight, Time.deltaTime * speed);
+            Shader.SetGlobalVector(OpeningCenterId, openingCenter);
+            Shader.SetGlobalVector(OpeningAxisId, new Vector4(openingSide.x, openingSide.y, 0f, 0f));
         }
     }
 }

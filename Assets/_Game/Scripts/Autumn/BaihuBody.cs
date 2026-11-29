@@ -19,6 +19,7 @@ namespace TanShadow.Autumn
 
         [Tooltip("Animator модели; пусто — первый найденный в детях")]
         public Animator animator;
+        [SerializeField] bool blendEncounterPoses;
 
         [Header("Кадры клипов (30 fps, как в Baihu.blend)")]
         [Tooltip("AttackJump: тигр отрывается от земли. Присед до него проходит, пока видны только глаза")]
@@ -39,6 +40,11 @@ namespace TanShadow.Autumn
         public Vector3 HeadPoint => head != null ? head.position : transform.TransformPoint(0f, 3f, 4f);
 
         Transform head, master;
+        Transform[] skeleton;
+        Vector3[] previousPositions;
+        Quaternion[] previousRotations;
+        string lastPose;
+        float poseChangedAt;
         Vector3 masterPosition;
         Quaternion masterRotation;
         SkinnedMeshRenderer skin;
@@ -52,7 +58,14 @@ namespace TanShadow.Autumn
             skin = GetComponentInChildren<SkinnedMeshRenderer>(true);
             if (skin != null && skin.sharedMaterial != null && skin.sharedMaterial.HasProperty(EmissiveColor))
                 baseEmission = skin.sharedMaterial.GetColor(EmissiveColor);
-            foreach (var t in GetComponentsInChildren<Transform>(true))
+            var hierarchy = GetComponentsInChildren<Transform>(true);
+            if (blendEncounterPoses)
+            {
+                skeleton = System.Array.FindAll(hierarchy, t => t != transform);
+                previousPositions = new Vector3[skeleton.Length];
+                previousRotations = new Quaternion[skeleton.Length];
+            }
+            foreach (var t in hierarchy)
             {
                 if (t.name == "Head") head = t;
                 else if (t.name == "Master") master = t;
@@ -67,6 +80,7 @@ namespace TanShadow.Autumn
         void OnEnable()
         {
             if (animator != null) animator.speed = 0f;
+            lastPose = null;
         }
 
         void LateUpdate() => KeepInPlace();
@@ -126,7 +140,28 @@ namespace TanShadow.Autumn
         {
             if (animator == null || !animator.isActiveAndEnabled || animator.runtimeAnimatorController == null) return;
             animator.speed = 0f;
+            if (skeleton != null && lastPose != state)
+            {
+                poseChangedAt = lastPose == null ? float.NegativeInfinity : Time.time;
+                for (int i = 0; i < skeleton.Length; i++)
+                {
+                    previousPositions[i] = skeleton[i].localPosition;
+                    previousRotations[i] = skeleton[i].localRotation;
+                }
+                lastPose = state;
+            }
+
             animator.Play(state, 0, Mathf.Clamp01(frame / Mathf.Max(1f, Frames(state))));
+            if (skeleton == null) return;
+
+            animator.Update(0f);
+            KeepInPlace();
+            float blend = Mathf.SmoothStep(0f, 1f, (Time.time - poseChangedAt) / .12f);
+            if (blend < 1f)
+                for (int i = 0; i < skeleton.Length; i++)
+                    skeleton[i].SetLocalPositionAndRotation(
+                        Vector3.Lerp(previousPositions[i], skeleton[i].localPosition, blend),
+                        Quaternion.Slerp(previousRotations[i], skeleton[i].localRotation, blend));
         }
 
         float Frames(string state)
