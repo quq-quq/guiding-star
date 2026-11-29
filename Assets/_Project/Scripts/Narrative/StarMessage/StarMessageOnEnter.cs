@@ -19,6 +19,9 @@ namespace ShadowTan.Narrative
                 Debug.LogWarning("[StarMessage] Не заданы сообщение или конфиги — сцена откроется без сообщения.", this);
                 return;
             }
+            // Сообщение без текста — заготовка под ещё не написанный текст: сцена открывается как обычно.
+            if (string.IsNullOrWhiteSpace(message.textRu) && string.IsNullOrWhiteSpace(message.textZh))
+                return;
             LoadingCover.HoldBeforeReveal(Show(), config.revealSeconds, loadingConfig);
         }
 

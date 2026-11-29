@@ -1,3 +1,4 @@
+using ShadowTan.Player;
 using TanShadow.MotionMatchingLab;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -7,31 +8,72 @@ namespace TanShadow.Seasons
     [RequireComponent(typeof(MotionLabGuardian), typeof(CharacterController))]
     public sealed class GuardianHeroBridge : HeroBridge
     {
+        [SerializeField] GuardianLabCamera orbitCamera;
+        [SerializeField] FootstepEmitter footsteps;
+        [SerializeField] bool countSlashesAtContact;
+
         MotionLabGuardian guardian;
         CharacterController capsule;
         bool inputEnabled = true;
         bool carried;
-        bool wasSlashing;
+        Vector3 lastStepPosition;
+        float strideDistance;
 
         public override bool IsDodging => guardian != null && guardian.IsDiving;
         public override bool AttackPressed =>
             (Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame) ||
             (Keyboard.current != null && Keyboard.current.fKey.wasPressedThisFrame);
-        // Зацеп — E, как хват у этой героини (зима: держаться за хребет змеи).
+
         public override bool GrabHeld => Keyboard.current != null && Keyboard.current.eKey.isPressed;
 
         void Awake()
         {
             guardian = GetComponent<MotionLabGuardian>();
             capsule = GetComponent<CharacterController>();
+            lastStepPosition = transform.position;
         }
 
-        // Взмах засчитывается в начале удара — в кадре, когда героиня перешла в атаку.
-        void Update()
+        void OnEnable()
         {
-            bool slashing = guardian != null && guardian.IsSlashing;
-            if (slashing && !wasSlashing) RaiseSwingStarted(transform.forward);
-            wasSlashing = slashing;
+            guardian.SlashStarted += OnSlashStarted;
+            guardian.SlashContact += OnSlashContact;
+        }
+
+        void OnDisable()
+        {
+            guardian.SlashStarted -= OnSlashStarted;
+            guardian.SlashContact -= OnSlashContact;
+        }
+
+        void OnSlashStarted(Vector3 direction)
+        {
+            if (!countSlashesAtContact) RaiseSwingStarted(direction);
+        }
+
+        void OnSlashContact(MotionLabGuardian actor, MotionLabGuardian.Clip _)
+        {
+            if (countSlashesAtContact && inputEnabled && !carried) RaiseSwingStarted(actor.transform.forward);
+        }
+
+        void LateUpdate()
+        {
+            if (!footsteps) return;
+
+            Vector3 position = transform.position;
+            Vector3 displacement = position - lastStepPosition;
+            lastStepPosition = position;
+            if (!guardian.GroundStride)
+            {
+                strideDistance = 0f;
+                return;
+            }
+
+            displacement.y = 0f;
+            strideDistance += displacement.magnitude;
+            if (strideDistance < .78f) return;
+
+            strideDistance %= .78f;
+            footsteps.OnFootstep();
         }
 
         public override void SetInputEnabled(bool enabled)
@@ -47,6 +89,9 @@ namespace TanShadow.Seasons
             transform.SetPositionAndRotation(position, rotation);
             capsule.enabled = active;
             if (!carried) guardian.ResetPose();
+            lastStepPosition = position;
+            strideDistance = 0f;
+            if (orbitCamera) orbitCamera.Configure(transform);
         }
 
         public override void SetCarried(bool value)

@@ -3620,6 +3620,9 @@ TransitionService.выполнитьПодЗаливкой(профиль, ра�
 | Префаб экрана | `Prefabs/UI/SlideshowScreen.prefab` (uGUI Canvas, временно вместо UI Toolkit) |
 | Данные | `Data/Narrative/Slideshows/Slideshow_<id>.asset`; общие тайминги и цвета — `SlideshowConfig.asset` |
 | Заглушки картинок | `Art/Slides/_Placeholder/S_<id>_<nn>.png` |
+| Картинки кадров | `Art/Slides/<Id>/S_<id>_<YY>.png`, YY — номер кадра внутри слайд-шоу (сейчас есть кадры 01–11 пролога `Qinglong`) |
+| Озвучка | `Audio/Narrative/Voice/{Heroine,Hundun}/X-Y-Z.mp3`: X — номер реплики в кадре, Y — номер кадра в слайд-шоу, Z — номер слайд-шоу (1 qinglong … 5 finale) |
+| Сценарий → ассеты | меню `ShadowTan/Narrative/Fill Slideshows From Voice Script` (`Scripts/Editor/Narrative/SlideshowVoiceScript.cs`): тексты RU/ZH по сценарию озвучки, дорожки по коду, картинки или заглушки. Перезаписывает `slides` всех пяти ассетов; правки текста вносить в этот файл и запускать заново |
 | Ввод | карта `Slideshow` в `ShadowTanInput`: Next — →/D, Prev — ←/A, Skip — Backspace (удержание), Continue — пробел/ЛКМ (только на последнем слайде). Кнопки A/D кликабельны ЛКМ (`NavHint`, `EventSystem` + `InputSystemUIInputModule` в сцене) |
 
 Правила:

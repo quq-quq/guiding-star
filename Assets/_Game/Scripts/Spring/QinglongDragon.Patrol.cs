@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace TanShadow.Spring
@@ -14,7 +15,9 @@ namespace TanShadow.Spring
         [SerializeField, Range(1f, 4f)] float patrolFlightMultiplier = 3f;
 
         const float DepartureDuration = 10f, TurnDuration = 4.2f;
-        const float OpeningDuration = 13f, OpeningCircleEnd = .69f;
+        const float OpeningDuration = 13f, OpeningColumn = 30f;
+        const float WeaveHalfWavelength = 30f, WeaveMargin = 3f, WeaveLift = 3.5f;
+        const float LoopMinRadius = 32f, LoopRadiusPerBody = .45f, LoopEase = .32f, BodySmoothPerBody = .06f;
         float TurnClearance => Mathf.Max(3.1f, bodyLength * .105f);
         float TurnInset => TurnClearance + Mathf.Max(4.5f, bodyLength * .12f);
         float PatrolFlightPace => patrolPace * patrolFlightMultiplier;
@@ -27,8 +30,9 @@ namespace TanShadow.Spring
         Vector3 approachStart, approachFinish, contactHead, flightStartPosition;
         Vector3 nearGate, farGate, nearForward, farForward;
         Vector3 patrolTangent;
-        Vector3 openingStart;
-        float orbitRadius, orbitSign, orbitTurns;
+        float orbitSign, weaveWeight;
+        int weaveHalfCycles;
+        readonly List<Vector3> smoothScratch = new();
         Quaternion flightStartRotation;
         bool patrolReady;
         Transform jaw;
@@ -81,7 +85,6 @@ namespace TanShadow.Spring
             track.Clear();
             hist.Clear();
             headU = speed = phase = 0f;
-            ResetSpine();
             upCur = Vector3.up;
             amp = 1f;
             dir = 1;
@@ -94,40 +97,51 @@ namespace TanShadow.Spring
             MovePatrolPearl(0f, false);
 
             patrolStation = TurnInset;
-            openingStart = FlightPoint(patrolStation);
-            // Build the preceding aerial turn before the first pose, including the tail.
-            for (int i = 0; i <= 170; i++)
-                SeedPose(OpeningPoint((i / 170f - 1f) * OpeningCircleEnd), patrolStation);
+            upCur = patrolRoute.Forward(TurnInset);
+            // The dragon drops in from above: the body hangs in a column over the start and the head
+            // pulls out of the dive into level flight. Build that column before the first pose.
+            float openingStartQ = OpeningStartDistance;
+            float seedLength = bodyLength + 25f;
+            int seedSteps = Mathf.CeilToInt(seedLength / 1.5f);
+            for (int i = 0; i <= seedSteps; i++)
+                SeedPose(DescentPoint(openingStartQ + seedLength * (1f - i / (float)seedSteps)), patrolStation);
             patrolTangent = TrackTangent(headU, 1.1f);
-            speed = cruiseSpeed * PatrolFlightPace;
+            speed = 0f;
             patrolPhase = PatrolPhase.Opening;
             patrolTime = 0f;
             pushArmed = pushTriggered = pushDone = false;
             nextGlance = clock + glanceSeconds.x;
-            Pose();
+            PoseBody();
         }
 
-        Vector3 OpeningPoint(float t)
+        float OpeningRadius => Mathf.Clamp(TurnInset - 1.5f, 8f, 16f);
+        float OpeningStartDistance => Mathf.PI * .5f * OpeningRadius + OpeningColumn;
+
+        // The point q metres before the dive ends at the start of the first leg: a quarter-circle
+        // pull-out, and a vertical column above it.
+        Vector3 DescentPoint(float q)
         {
-            if (t <= OpeningCircleEnd)
+            float radius = OpeningRadius, arc = Mathf.PI * .5f * radius;
+            if (q <= arc)
             {
-                float angle = t * (2f * Mathf.PI / OpeningCircleEnd);
-                float station = TurnInset + 25f * (1f - Mathf.Cos(angle));
-                return InsideFlightPoint(station, -Mathf.Sin(angle) * .52f, 5f * (1f - Mathf.Cos(angle)) + 10f);
+                float angle = q / radius;
+                Vector3 point = FlightPoint(TurnInset - radius * Mathf.Sin(angle));
+                point.y += radius * (1f - Mathf.Cos(angle));
+                return point;
             }
-            float approach = (t - OpeningCircleEnd) / (1f - OpeningCircleEnd);
-            Vector3 forward = patrolRoute.Forward(TurnInset);
-            Vector3 side = Vector3.Cross(Vector3.up, forward);
-            Vector3 start = openingStart + Vector3.up * 10f;
-            return CubicPatrol(start, start - side * 4f, openingStart - forward * 3f, openingStart, approach);
+            Vector3 top = FlightPoint(TurnInset - radius);
+            top.y += radius + (q - arc);
+            return top;
         }
+
+        Vector3 OpeningPoint(float t) => DescentPoint(OpeningStartDistance * (1f - S5(t)));
 
         void SeedPose(Vector3 point, float station)
         {
             Append(ConfinePatrolPoint(point), station, cruiseSpeed);
             headU = track[^1].u;
             phase = headU * 2f * Mathf.PI / Wavelength(cruiseSpeed);
-            hist.Add(new Hist { u = headU, phase = phase, amp = 1f, up = Vector3.up });
+            hist.Add(new Hist { u = headU, phase = phase, amp = 1f, up = upCur });
         }
 
         Vector3 FlightPoint(float station)
@@ -148,17 +162,21 @@ namespace TanShadow.Spring
             return point;
         }
 
+        // Serpentine flight down the canyon: the head swings from wall to wall while the
+        // station advances steadily, and the body follows the same S-shaped track.
         Vector3 CruisePoint(float station, float progress)
         {
-            float orbitWeight = S5(progress / .22f) * S5((1f - progress) / .20f);
-            float orbit = Mathf.Clamp01((progress - .23f) / .58f);
-            // Ease both ends of the orbit and advance the center with the canyon.
-            float angularProgress = orbit - Mathf.Sin(orbit * 2f * Mathf.PI) * (.72f / (2f * Mathf.PI));
-            float angle = angularProgress * 2f * Mathf.PI * orbitTurns;
-            float along = Mathf.Sin(angle) * orbitRadius * orbitWeight;
-            float side = orbitSign * Mathf.Sin(angle * .88f) * orbitWeight;
-            float lift = (1f - Mathf.Cos(angle)) * (5.5f + .9f * (checkpoint % 3)) * orbitWeight;
-            return InsideFlightPoint(station + dir * along, side, lift);
+            float weight = S5(progress / .16f) * S5((1f - progress) / .16f);
+            float swing = orbitSign * Mathf.Sin(Mathf.PI * weaveHalfCycles * Mathf.Clamp01((progress - .08f) / .84f));
+            weaveWeight = weight;
+
+            Vector3 point = FlightPoint(station);
+            Vector2 room = patrolRoute.WeaveRoom(station);
+            float reach = swing < 0f ? room.x : room.y;
+            Vector3 side = Vector3.Cross(Vector3.up, patrolRoute.Forward(station));
+            point += side * (swing * Mathf.Max(reach - WeaveMargin, reach * .5f) * weight);
+            point.y = Mathf.Min(point.y + WeaveLift * (1f - swing * swing) * weight, patrolRoute.FlightCeiling(station) - 2f);
+            return point;
         }
 
         static Vector3 CubicPatrol(Vector3 a, Vector3 b, Vector3 c, Vector3 d, float t)
@@ -171,6 +189,7 @@ namespace TanShadow.Spring
         {
             patrolPhase = PatrolPhase.Leg;
             patrolTime = 0f;
+            weaveWeight = 0f;
             int destination = checkpoint + dir;
             ballStart = pearlCs;
             ballEnd = patrolRoute.Checkpoint(destination);
@@ -200,9 +219,8 @@ namespace TanShadow.Spring
             windupDuration = Mathf.Max(PushLead + 1.25f, contactTravel / cruiseSpeed) / patrolPace;
             rollDuration = Mathf.Max(2.5f, Mathf.Abs(ballEnd - ballStart) / patrolRollSpeed) / patrolPace;
             followDuration = Mathf.Max(19f, rollDuration + .75f / patrolPace);
-            orbitRadius = Mathf.Min(14f, Mathf.Abs(legEnd - pawStation) * .24f);
             orbitSign = (checkpoint + (dir > 0 ? 0 : 1)) % 2 == 0 ? 1f : -1f;
-            orbitTurns = followDuration >= 43f ? 2f : 1f;
+            weaveHalfCycles = Mathf.Max(2, Mathf.RoundToInt(Mathf.Abs(legEnd - pawStation) * .84f / WeaveHalfWavelength));
         }
 
         void StepPatrol(float dt)
@@ -312,31 +330,33 @@ namespace TanShadow.Spring
             pearlT.SetPositionAndRotation(center - rotation * Vector3.Scale(pearlLocalCenter, pearlT.lossyScale), rotation);
         }
 
+        // Take-off is one vertical loop over the canyon axis: climb ahead, pass above the rim,
+        // come back down behind the red marker and level out at it. The radius never drops
+        // below what the long body can bend through, and the speed ramps smoothly at both ends.
         Vector3 DeparturePoint(float t)
         {
             float station = patrolRoute.Checkpoint(checkpoint);
-            if (t <= .65f) return OutsideDeparturePoint(station, t);
-
-            // Land on an interior runway before the red marker. The long body
-            // follows the descending approach instead of lingering over the rim.
-            float runway = Mathf.Clamp(station - dir * (bodyLength + 7f), 5f, patrolRoute.Length - 5f);
-            Vector3 entry = FlightPoint(runway) - Vector3.up * 13f;
-            if (t >= .80f)
-            {
-                float progress = (t - .80f) / .20f;
-                float slowed = 1f - Mathf.Pow(1f - progress, 1.55f);
-                return FlightPoint(Mathf.Lerp(runway, station, slowed)) - Vector3.up * (13f * (1f - S5(progress)));
-            }
-
-            Vector3 from = OutsideDeparturePoint(station, .65f);
-            Vector3 heading = (from - OutsideDeparturePoint(station, .64f)).normalized;
-            Vector3 runwayForward = patrolRoute.Forward(runway) * dir;
-            return QinglongPatrolRoute.BlendReentry(from, heading, entry, runwayForward, (t - .65f) / .15f);
+            float radius = Mathf.Max(LoopMinRadius, bodyLength * LoopRadiusPerBody);
+            float angle = 2f * Mathf.PI * LoopDistance(t);
+            Vector3 point = FlightPoint(station + dir * radius * Mathf.Sin(angle));
+            point.y += radius * (1f - Mathf.Cos(angle));
+            return point;
         }
 
-        Vector3 OutsideDeparturePoint(float station, float t) => QinglongPatrolRoute.DepartureArc(FlightPoint(station),
-            patrolRoute.Forward(station), patrolRoute.Crest(checkpoint), patrolRoute.DepartureOffset(checkpoint), dir, t,
-            Mathf.Max(22f, bodyLength * .74f));
+        // Share of the loop covered at time t (0..1): smooth ramps up and down around a steady cruise.
+        static float LoopDistance(float t)
+        {
+            t = Mathf.Clamp01(t);
+            const float ease = LoopEase;
+            const float cruise = 1f / (1f - ease);
+            float edge = Mathf.Min(t, 1f - t);
+            float covered = edge < ease
+                ? cruise * ease * RampIntegral(edge / ease)
+                : cruise * (edge - ease * .5f);
+            return t <= .5f ? covered : 1f - covered;
+        }
+
+        static float RampIntegral(float x) => x * x * x * x * (2.5f - 3f * x + x * x);
 
         Vector3 TurnPoint(float boundary, int incoming, float t, out float station)
         {
@@ -386,19 +406,70 @@ namespace TanShadow.Spring
             patrolTangent = tangent;
             Vector3 level = Vector3.ProjectOnPlane(Vector3.up, tangent);
             Vector3 before = TrackTangent(headU - 2.5f, 1.1f);
-            // Крен — только от рыскания: полный 3D-угол подмешивал тангаж, и знак метался у 180°.
-            Vector3 beforeFlat = Hz(before), tangentFlat = Hz(tangent);
-            float yawWeight = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.1f, .4f, Mathf.Min(beforeFlat.magnitude, tangentFlat.magnitude)));
-            float bank = Mathf.Clamp(Vector3.SignedAngle(beforeFlat, tangentFlat, Vector3.up) * 1.8f, -42f, 42f) * yawWeight;
+            float bank = Mathf.Clamp(Vector3.SignedAngle(before, tangent, Vector3.up) * 1.8f, -42f, 42f);
             float levelWeight = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.08f, .45f, level.magnitude));
             Vector3 want = Quaternion.AngleAxis(-bank, tangent) * level;
-            float correction = Vector3.SignedAngle(transported, want, tangent) * (1f - Mathf.Exp(-dt * 4f));
+            float correction = Vector3.SignedAngle(transported, want, tangent);
             upCur = Quaternion.AngleAxis(Mathf.Clamp(correction, -85f * dt, 85f * dt) * levelWeight, tangent) * transported;
             phase += 2f * Mathf.PI * (headU - old) / Wavelength(Mathf.Min(speed, cruiseSpeed * 2.2f));
-            float energy = Mathf.Lerp(1f, .35f, Mathf.InverseLerp(cruiseSpeed, cruiseSpeed * 3f, speed));
+            float energy = Mathf.Lerp(1f, .35f, Mathf.InverseLerp(cruiseSpeed, cruiseSpeed * 3f, speed)) * Mathf.Lerp(1f, .45f, weaveWeight);
             amp = Mathf.Lerp(amp, Mathf.Lerp(energy, .15f, low), 1f - Mathf.Exp(-dt * 3f));
             if (headU > old) hist.Add(new Hist { u = headU, phase = phase, amp = amp, up = upCur });
             Trim();
+        }
+
+        // Spatial low-pass of the body centreline. The window widens away from the head, so kinks in the
+        // head path (push contact, take-off) are rounded off as they travel down the body instead of
+        // making the chord solver hop between crossings. Nothing here depends on the frame time.
+        void SmoothBodyCurve(float ds)
+        {
+            int n = bodyP.Count;
+            smoothScratch.Clear();
+            smoothScratch.AddRange(bodyP);
+            float wide = Mathf.Max(2.5f, bodyLength * BodySmoothPerBody);
+            for (int i = 1; i < n; i++)
+            {
+                float s = i * ds;
+                float sigma = Mathf.Lerp(.35f, wide, S5(s / (bodyLength * .3f)));
+                int reach = Mathf.CeilToInt(2f * sigma / ds);
+                Vector3 sum = Vector3.zero;
+                float total = 0f;
+                for (int k = -reach; k <= reach; k++)
+                {
+                    int j = i + k;
+                    Vector3 p = j < 0 ? 2f * smoothScratch[0] - smoothScratch[Mathf.Min(-j, n - 1)]
+                        : j >= n ? 2f * smoothScratch[n - 1] - smoothScratch[Mathf.Max(2 * (n - 1) - j, 0)]
+                        : smoothScratch[j];
+                    float w = Mathf.Exp(-(k * ds) * (k * ds) / (2f * sigma * sigma));
+                    sum += p * w;
+                    total += w;
+                }
+                Vector3 smooth = ConfinePatrolPoint(sum / total);
+                if (bodyLength > 35f && smooth.y < 9f)
+                    smooth.y = Mathf.Max(smooth.y, patrolRoute.PearlAt(TrackCs(headU - s)).y + Mathf.SmoothStep(.1f, 2.5f, s / 8f));
+                bodyP[i] = smooth;
+            }
+        }
+
+        // Joint up vectors follow the spine with a bounded twist per segment.
+        void ResolveBodyUps()
+        {
+            Vector3 previous = (J[1] - J[0]).normalized;
+            Vector3 up = Vector3.ProjectOnPlane(jointUp[0], previous).normalized;
+            if (up.sqrMagnitude < .01f) up = Vector3.ProjectOnPlane(upCur, previous).normalized;
+            jointUp[0] = up;
+            for (int i = 1; i < J.Length; i++)
+            {
+                float length = chord[i - 1];
+                Vector3 tangent = (J[i] - J[i - 1]).normalized;
+                up = Quaternion.FromToRotation(previous, tangent) * up;
+                Vector3 hint = Vector3.ProjectOnPlane(jointUp[i], tangent);
+                float angle = Vector3.SignedAngle(up, hint, tangent);
+                float maxTwist = 10f * length;
+                up = Quaternion.AngleAxis(Mathf.Clamp(angle, -maxTwist, maxTwist), tangent) * up;
+                jointUp[i] = up;
+                previous = tangent;
+            }
         }
 
         Vector3 ConfinePatrolPoint(Vector3 point)

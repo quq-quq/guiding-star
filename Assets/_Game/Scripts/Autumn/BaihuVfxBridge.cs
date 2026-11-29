@@ -17,6 +17,8 @@ namespace TanShadow.Autumn
         [SerializeField] UnityEvent<Vector3> monumentLanded = new();
         [SerializeField] UnityEvent stopped = new();
         [SerializeField] UnityEvent reset = new();
+        [SerializeField] Transform pinnedEyeGlints;
+        [SerializeField] ShadowTan.Gameplay.Autumn.AutumnWindController bambooWind;
 
         void OnEnable()
         {
@@ -38,6 +40,8 @@ namespace TanShadow.Autumn
 
         void OnDisable()
         {
+            HidePinnedEyes();
+            if (bambooWind) bambooWind.SetBambooOpening(default, default, 0f);
             if (!encounter) return;
             encounter.Rustled -= OnRustled;
             encounter.EyesShown -= OnEyes;
@@ -54,6 +58,13 @@ namespace TanShadow.Autumn
             encounter.EncounterReset -= OnReset;
         }
 
+        void LateUpdate()
+        {
+            if (!bambooWind) return;
+            bool opening = encounter.TryGetTrailBambooOpening(out var point, out var direction);
+            bambooWind.SetBambooOpening(point, direction, opening ? 1f : 0f);
+        }
+
         void OnRustled(Vector3 point) => rustled.Invoke(point);
         void OnEyes(Vector3 _) => eyesShown.Invoke();
         void OnScared(Vector3 _) => scared.Invoke();
@@ -66,8 +77,46 @@ namespace TanShadow.Autumn
             if (!encounter.EyesOnlyInEyesPhase && encounter.peek && encounter.tigerBody && encounter.hero)
                 encounter.peek.ShowPinned(encounter.tigerBody.position + Vector3.up * .42f, encounter.hero.Body.position);
         }
-        void OnMonumentLanded(Vector3 point) => monumentLanded.Invoke(point);
-        void OnStopped() => stopped.Invoke();
-        void OnReset() => reset.Invoke();
+        void OnMonumentLanded(Vector3 point)
+        {
+            if (pinnedEyeGlints && encounter.monument && encounter.tigerBody && encounter.hero)
+            {
+                var shaft = encounter.monument.shaftCollider;
+                var fallen = shaft.transform;
+                Vector3 axis = Vector3.ProjectOnPlane(fallen.up, Vector3.up).normalized;
+                Vector3 across = Vector3.Cross(Vector3.up, axis);
+                Vector3 towardPlayer = encounter.hero.Body.position - fallen.position;
+                float side = Vector3.Dot(towardPlayer, across) < 0f ? -1f : 1f;
+                float edge = .5f * (shaft.size.x * Mathf.Abs(Vector3.Dot(across, fallen.right))
+                    + shaft.size.z * Mathf.Abs(Vector3.Dot(across, fallen.forward)));
+                float along = Vector3.Dot(encounter.tigerBody.position - fallen.position, axis);
+                Vector3 eyePoint = fallen.position + axis * along + across * side * (edge + .09f);
+                eyePoint.y = point.y + .31f;
+                Vector3 face = Vector3.ProjectOnPlane(encounter.hero.Body.position - eyePoint, Vector3.up);
+                if (face.sqrMagnitude < .01f) face = across * side;
+                pinnedEyeGlints.SetPositionAndRotation(eyePoint, Quaternion.LookRotation(face) * Quaternion.Euler(0f, 0f, 13f));
+                encounter.tigerBody.gameObject.SetActive(false);
+                pinnedEyeGlints.gameObject.SetActive(true);
+            }
+
+            monumentLanded.Invoke(point);
+        }
+
+        void OnStopped()
+        {
+            HidePinnedEyes();
+            stopped.Invoke();
+        }
+
+        void OnReset()
+        {
+            HidePinnedEyes();
+            reset.Invoke();
+        }
+
+        void HidePinnedEyes()
+        {
+            if (pinnedEyeGlints) pinnedEyeGlints.gameObject.SetActive(false);
+        }
     }
 }

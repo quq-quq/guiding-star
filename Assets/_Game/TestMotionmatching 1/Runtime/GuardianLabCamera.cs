@@ -51,7 +51,8 @@ namespace TanShadow.MotionMatchingLab
         {
             MouseActionsEnabled = false;
             Mouse mouse = Mouse.current;
-            if (!target || mouse == null)
+            Gamepad pad = Gamepad.current;
+            if (!target)
                 return;
 
             if (Keyboard.current?.escapeKey.wasPressedThisFrame == true)
@@ -60,21 +61,34 @@ namespace TanShadow.MotionMatchingLab
                 return;
             }
 
-            if (Cursor.lockState != CursorLockMode.Locked)
+            if (mouse != null)
             {
-                captured = false;
-                if (Application.isFocused && mouse.leftButton.wasPressedThisFrame)
+                bool locked = Cursor.lockState == CursorLockMode.Locked;
+                if (!locked)
                 {
-                    Cursor.lockState = CursorLockMode.Locked;
-                    Cursor.visible = false;
-                    captured = true;
+                    captured = false;
+                    if (Application.isFocused && mouse.leftButton.wasPressedThisFrame)
+                    {
+                        Cursor.lockState = CursorLockMode.Locked;
+                        Cursor.visible = false;
+                        captured = true;
+                        locked = true;
+                    }
                 }
-                return;
+                if (locked)
+                {
+                    MouseActionsEnabled = captured;
+                    if (captured)
+                        Orbit(mouse.delta.ReadValue());
+                }
             }
 
-            MouseActionsEnabled = captured;
-            if (captured)
-                Orbit(mouse.delta.ReadValue());
+            if (pad != null)
+            {
+                Vector2 look = pad.rightStick.ReadValue();
+                if (look.sqrMagnitude > .01f)
+                    Orbit(look * 420f * Mathf.Min(Time.unscaledDeltaTime, .05f));
+            }
         }
 
         void Orbit(Vector2 delta)

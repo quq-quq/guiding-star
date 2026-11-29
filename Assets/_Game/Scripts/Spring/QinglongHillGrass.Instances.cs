@@ -108,7 +108,7 @@ public sealed partial class QinglongHillGrass
         {
             var clump = clumps[index];
             uint seed = unchecked((uint)clump.seed);
-            float height = Mathf.Lerp(.48f, 1.39f, Random01(ref seed)) * Mathf.Lerp(.69f, 1f, clump.coverage);
+            float height = Mathf.Lerp(.72f, 1.6f, Random01(ref seed)) * Mathf.Lerp(.75f, 1f, clump.coverage);
             float yaw = Random01(ref seed) * 360f;
             float sine = Mathf.Sin(yaw * Mathf.Deg2Rad);
             float cosine = Mathf.Cos(yaw * Mathf.Deg2Rad);
@@ -144,7 +144,7 @@ public sealed partial class QinglongHillGrass
         tangents.Clear();
         uv.Clear();
         triangles.Clear();
-        AddClump(new QinglongGrassTileSet.Clump { coverage = 1f, seed = 18251391 }, .58f, 3);
+        AddClump(new QinglongGrassTileSet.Clump { coverage = 1f, seed = 18251391 }, .58f, distant ? 3 : 5);
         if (distant)
         {
             triangles.Clear();

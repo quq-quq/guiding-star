@@ -5,6 +5,7 @@ Shader "TanShadow/ZhuqueFallVolume"
         [NoScaleOffset] _DensityA ("OpenVDB density", 3D) = "black" {}
         [NoScaleOffset] _DensityB ("Next density frame", 3D) = "black" {}
         _FrameBlend ("Between frames", Range(0, 1)) = 0
+        _DustColorScale ("Dust radiance scale", Vector) = (1, 1, 1, 1)
         _Fire ("Recovery light", Range(0, 1)) = 0
         _FirePosition ("Recovery light position", Vector) = (0.5, 0.3, 0.5, 0)
     }
@@ -32,6 +33,7 @@ Shader "TanShadow/ZhuqueFallVolume"
             SAMPLER(sampler_DensityA);
             CBUFFER_START(UnityPerMaterial)
                 float _FrameBlend;
+                float4 _DustColorScale;
                 float _Fire;
                 float4 _FirePosition;
             CBUFFER_END
@@ -104,7 +106,7 @@ Shader "TanShadow/ZhuqueFallVolume"
                                        + SampleDensity(uvw + towardLight)
                                        + SampleDensity(uvw + towardLight * 2.5) * 0.65;
                     float shade = exp(-lightDensity * 5.5);
-                    float3 litDust = lerp(float3(95, 73, 53), float3(420, 338, 245), shade);
+                    float3 litDust = lerp(float3(95, 73, 53), float3(420, 338, 245), shade) * _DustColorScale.rgb;
 
                     float3 fromFire = (uvw - _FirePosition.xyz) * float3(5.8, 1.5, 5.8);
                     float glow = _Fire * exp(-dot(fromFire, fromFire) * 2.8);

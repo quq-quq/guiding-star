@@ -257,23 +257,19 @@ namespace TanShadow.Spring
 
         public void Step(float dt)
         {
-            // Поза сглаживается по времени кадра; длинный кадр (подгрузка, пауза) не должен дёргать тело.
-            spineDeltaTime = Mathf.Min(dt, .1f);
             if (patrolReady && scriptedMotion == ScriptedMotion.None)
             {
                 using var sample = PatrolUpdate.Auto();
                 for (float remaining = dt; remaining > .00001f;)
                 {
-                    // Короткий подшаг: на вылете (до 75 м/с) точки пути иначе ложатся через ~2.7 м,
-                    // и хвост, идущий по ломаной, щёлкает на изломах.
-                    float step = Mathf.Min(remaining, .012f);
+                    float step = Mathf.Min(remaining, .036f);
                     clock += step;
                     StepPatrol(step);
                     remaining -= step;
                 }
                 // The spine and IK only update once for each rendered pose.
                 Look(dt);
-                Pose();
+                PoseBody();
                 PawIK();
                 return;
             }
@@ -284,7 +280,7 @@ namespace TanShadow.Spring
             Advance(dt);
             PearlStep(dt);
             Look(dt);
-            Pose();
+            PoseBody();
             PawIK();
         }
 
@@ -386,8 +382,7 @@ namespace TanShadow.Spring
             maneuverStartU = diveStartU = float.MaxValue; maneuverEndU = -1f; passedExit = -1;
             nextPush = clock + Random.Range(calmSeconds.x, calmSeconds.y);
             nextGlance = clock + Random.Range(glanceSeconds.x, glanceSeconds.y);
-            ResetSpine();
-            Pose();
+            PoseBody();
         }
 
         // С шаром — начать так, чтобы скоро до него добраться: спуском вдоль ущелья (с той стороны, куда больше места катить)
@@ -490,9 +485,7 @@ namespace TanShadow.Spring
 
         void Trim()
         {
-            // Поза берёт путь с запасом: сглаженный путь на петлях короче дуги, ядро сглаживания и отставание
-            // видимой головы тоже тянут его назад. Обрезанный хвост пути заменился бы прямой и тело бы прыгнуло.
-            float keep = headU - bodyLength * 2.5f - 40f;
+            float keep = headU - bodyLength - 15f;
             int n = 0;
             while (n < track.Count - 2 && track[n + 1].u < keep) n++;
             if (n > 64) track.RemoveRange(0, n);
@@ -507,7 +500,6 @@ namespace TanShadow.Spring
             for (int i = 0; i < track.Count; i++) { var p = track[i]; p.u -= off; track[i] = p; }
             for (int i = 0; i < hist.Count; i++) { var h = hist[i]; h.u -= off; hist[i] = h; }
             headU -= off;
-            viewU -= off;
             pushU -= off;
             if (maneuverStartU != float.MaxValue) maneuverStartU -= off;
             if (diveStartU != float.MaxValue) diveStartU -= off;
@@ -1741,6 +1733,114 @@ namespace TanShadow.Spring
                 if (angle > maxAngle) want = Quaternion.Slerp(Quaternion.identity, want, maxAngle / angle);
             }
             lookQ = Quaternion.Slerp(lookQ, want, 1f - Mathf.Exp(-dt * 2.5f));
+        }
+
+        // ------------------------------------------------------------------ поза
+        // Patrol pose: joints at arc-length steps along the body curve. Unlike the chord intersection below it
+        // cannot jump to another crossing where the curve folds back on itself.
+        void SolveJointsAlongCurve()
+        {
+            J[0] = bodyP[0]; jointUp[0] = bodyUp[0];
+            int seg = 0;
+            float segStart = 0f, target = 0f;
+            for (int k = 0; k < 19; k++)
+            {
+                target += chord[k];
+                float segLength = (bodyP[seg + 1] - bodyP[seg]).magnitude;
+                while (seg < bodyP.Count - 2 && segStart + segLength < target)
+                {
+                    segStart += segLength;
+                    seg++;
+                    segLength = (bodyP[seg + 1] - bodyP[seg]).magnitude;
+                }
+                float x = segLength > 1e-6f ? Mathf.Clamp01((target - segStart) / segLength) : 0f;
+                Vector3 raw = Vector3.Lerp(bodyP[seg], bodyP[seg + 1], x);
+                Vector3 step = raw - J[k];
+                J[k + 1] = step.sqrMagnitude > 1e-6f ? J[k] + step.normalized * chord[k] : raw;
+                jointUp[k + 1] = Vector3.Lerp(bodyUp[seg], bodyUp[seg + 1], x);
+            }
+        }
+
+        void SolveJoints()
+        {
+            J[0] = bodyP[0]; jointUp[0] = bodyUp[0];
+            int seg = 0;
+            for (int k = 0; k < 19; k++)
+            {
+                Vector3 a = J[k];
+                float c = chord[k];
+                while (seg < bodyP.Count - 2 && (bodyP[seg + 1] - a).sqrMagnitude < c * c) seg++;
+                Vector3 p0 = bodyP[seg], p1 = bodyP[seg + 1], d = p1 - p0, w = p0 - a;
+                float A = Vector3.Dot(d, d), B = 2f * Vector3.Dot(w, d), C = Vector3.Dot(w, w) - c * c;
+                float x = A > 1e-8f ? Mathf.Clamp01((-B + Mathf.Sqrt(Mathf.Max(B * B - 4f * A * C, 0f))) / (2f * A)) : 0f;
+                J[k + 1] = p0 + d * x;
+                jointUp[k + 1] = Vector3.Lerp(bodyUp[seg], bodyUp[seg + 1], x);
+            }
+        }
+
+        void PoseBody()
+        {
+            if (!rigReady || track.Count < 2) return;
+            bool smoothPatrol = patrolReady && scriptedMotion == ScriptedMotion.None;
+            float ds = smoothPatrol && bodyLength > 35f ? .78f : .5f;
+            int n = Mathf.CeilToInt((bodyLength + (smoothPatrol ? Mathf.Max(10f, bodyLength * .25f) : 4f)) / ds) + 1;
+            bodyP.Clear(); bodyUp.Clear();
+            float aLat = .08f * bodyLength * waveAmount, aVer = .056f * bodyLength * waveAmount, rollMax = .25f * waveAmount;
+            float envLen = .4f * bodyLength;
+            for (int i = 0; i < n; i++)
+            {
+                float s = i * ds, u = headU - s;
+                Vector3 p = TrackPos(u);
+                Vector3 T = TrackTangent(u, smoothPatrol ? 2f : 1f);
+                var h = HistAt(u);
+                Vector3 up = Vector3.ProjectOnPlane(h.up, T);
+                if (up.sqrMagnitude < 1e-6f) up = Vector3.ProjectOnPlane(Vector3.up, T);
+                up.Normalize();
+                Vector3 side = Vector3.Cross(up, T).normalized;
+                float env = (.12f + .88f * S5(s / envLen)) * h.amp;
+                float sn = Mathf.Sin(h.phase), cs = Mathf.Cos(h.phase);
+                p += side * (aLat * env * sn) + up * (aVer * env * cs);
+                if (smoothPatrol)
+                {
+                    p = ConfinePatrolPoint(p);
+                    if (bodyLength > 35f && p.y < 9f)
+                        p.y = Mathf.Max(p.y, patrolRoute.PearlAt(TrackCs(u)).y + Mathf.SmoothStep(.1f, 2.5f, s / 8f));
+                }
+                float roll = rollMax * env * sn;
+                bodyP.Add(p);
+                bodyUp.Add(up * Mathf.Cos(roll) - side * Mathf.Sin(roll));
+            }
+
+            // суставы на точных расстояниях вдоль тела
+            if (smoothPatrol)
+            {
+                SmoothBodyCurve(ds);
+                SolveJointsAlongCurve();
+                ResolveBodyUps();
+            }
+            else SolveJoints();
+
+            // поворот головы: 45 % шея, остальное голова
+            var rot = poseRotations;
+            var pos = posePositions;
+            for (int i = 0; i < 19; i++)
+            {
+                int hJ = BoneFrom[i], tJ = BoneTo[i];
+                Vector3 aim = J[tJ] - J[hJ];
+                Vector3 up = (jointUp[hJ] + jointUp[tJ]).normalized;
+                rot[i] = Quaternion.LookRotation(aim, up) * boneOffset[i];
+                pos[i] = J[hJ];
+            }
+            Quaternion qn = Quaternion.Slerp(Quaternion.identity, lookQ, .45f);
+            Quaternion qh = lookQ * Quaternion.Inverse(qn);
+            rot[1] = qn * rot[1];
+            pos[0] = J[2] + qn * (pos[0] - J[2]);
+            rot[0] = qh * qn * rot[0];
+
+            // корень объекта — у груди, чтобы transform.position был там, где дракон
+            Vector3 chestFwd = J[2] - J[3];
+            if (chestFwd.sqrMagnitude > 1e-6f) transform.SetPositionAndRotation(J[3], Quaternion.LookRotation(chestFwd, jointUp[3]));
+            foreach (int i in WriteOrder) spine[i].SetPositionAndRotation(pos[i], rot[i]);
         }
 
         // ------------------------------------------------------------------ ущелье

@@ -26,6 +26,23 @@ namespace TanShadow.EditorTools
             Debug.Log(Bake(route), route);
         }
 
+        const float WeaveReach = 32f;
+
+        [MenuItem("Tools/Tan Shadow/Spring/Bake Qinglong Weave Room")]
+        public static void BakeWeaveActive()
+        {
+            var route = UnityEngine.Object.FindFirstObjectByType<QinglongPatrolRoute>();
+            if (!route || !route.Ready) throw new InvalidOperationException("Bake the Qinglong patrol first.");
+            Physics.SyncTransforms();
+            var dragon = UnityEngine.Object.FindFirstObjectByType<QinglongDragon>();
+            var room = BakeFlightClearance(route.BakedCenters, route.BakedDistance, dragon ? dragon.patrolHeight : 20f, WeaveReach);
+            Undo.RecordObject(route, "Bake Qinglong weave room");
+            route.SetWeaveRoom(room);
+            EditorUtility.SetDirty(route);
+            EditorSceneManager.MarkSceneDirty(route.gameObject.scene);
+            Debug.Log($"Qinglong weave room: {room.Length} samples, narrowest {room.Min(r => Mathf.Min(r.x, r.y)):F1} m.", route);
+        }
+
         public static string Bake(QinglongPatrolRoute route)
         {
             if (!route.referencePath || !route.ground || !route.pearl || !route.shelterMarkers ||
@@ -65,6 +82,7 @@ namespace TanShadow.EditorTools
             var shelters = BakeShelters(route.shelterMarkers, route.ground);
             Undo.RecordObject(route, "Bake Qinglong patrol");
             route.SetBakedPath(centers, checkpoints, crests, clearance, ceiling, departures, shelters);
+            route.SetWeaveRoom(BakeFlightClearance(centers, distance, height, WeaveReach));
             EditorUtility.SetDirty(route);
             EditorSceneManager.MarkSceneDirty(route.gameObject.scene);
             return $"Qinglong patrol: {centers.Length} samples, {distance[^1]:F1} m. Stations [{string.Join(", ", checkpoints.Select(s => s.ToString("F1")))}]. Rim [{string.Join(", ", crests.Select(s => s.ToString("F1")))}]. Shelter bindings {shelters.Count(s => s.roofWidth > 0 || s.stone)}/{shelters.Length}.";
@@ -77,7 +95,7 @@ namespace TanShadow.EditorTools
             return v.normalized;
         }
 
-        static Vector2[] BakeFlightClearance(Vector3[] points, float[] distance, float height)
+        static Vector2[] BakeFlightClearance(Vector3[] points, float[] distance, float height, float reach = 13f)
         {
             var measured = new Vector2[points.Length];
             for (int i = 0; i < points.Length; i++)
@@ -86,7 +104,7 @@ namespace TanShadow.EditorTools
                 for (int offset = -11; offset <= 11; offset += 11)
                 {
                     Vector3 origin = points[i] + Vector3.up * (height + offset);
-                    Vector2 room = new(FlightRoom(origin, -side), FlightRoom(origin, side));
+                    Vector2 room = new(FlightRoom(origin, -side, reach), FlightRoom(origin, side, reach));
                     measured[i] = offset == -11 ? room : Vector2.Min(measured[i], room);
                 }
             }
@@ -126,8 +144,8 @@ namespace TanShadow.EditorTools
             return result;
         }
 
-        static float FlightRoom(Vector3 origin, Vector3 direction) => Physics.SphereCast(origin, 3.8f, direction,
-            out var hit, 13f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) ? Mathf.Max(0f, hit.distance - 1.8f) : 11f;
+        static float FlightRoom(Vector3 origin, Vector3 direction, float reach) => Physics.SphereCast(origin, 3.8f, direction,
+            out var hit, reach, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) ? Mathf.Max(0f, hit.distance - 1.8f) : reach - 2f;
 
         static float BakeDeparture(Vector3[] points, float[] distance, float[] ceiling, Collider floor, float station, float height, ref float crest, float span)
         {

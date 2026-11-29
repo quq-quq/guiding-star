@@ -35,13 +35,15 @@ namespace ShadowTan.Narrative
         private void NewGame()
         {
             if (starting || LoadingCover.IsCovering) return;
-            if (!Application.CanStreamedLevelBeLoaded(firstScene))
+            var slice = VerticalSliceFlowConfig.Load();
+            string scene = slice != null && slice.startInSpring ? slice.springScene : firstScene;
+            if (!Application.CanStreamedLevelBeLoaded(scene))
             {
-                Debug.LogWarning($"[MainMenu] Сцена «{firstScene}» не в Build Profiles.", this);
+                Debug.LogWarning($"[MainMenu] Сцена «{scene}» не в Build Profiles.", this);
                 return;
             }
             starting = true;
-            LoadingCover.LoadScene(firstScene, LoadingCover.Kind.Yang, loadingConfig);
+            LoadingCover.LoadScene(scene, LoadingCover.Kind.Yang, loadingConfig);
         }
 
         private static void Quit()
