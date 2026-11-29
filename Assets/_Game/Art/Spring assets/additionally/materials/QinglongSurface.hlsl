@@ -124,17 +124,47 @@ void QinglongApplySurface(FragInputs input, inout SurfaceData surface, inout flo
 
 #elif defined(_QINGLONG_GRASS)
 
+float QinglongGrassHash(float2 p)
+{
+    p = frac(p * float2(0.1031, 0.1030));
+    p += dot(p, p.yx + 33.33);
+    return frac((p.x + p.y) * p.x);
+}
+
+float QinglongGrassNoise(float2 p)
+{
+    const float2 c = floor(p);
+    float2 f = frac(p);
+    f = f * f * (3.0 - 2.0 * f);
+    return lerp(lerp(QinglongGrassHash(c), QinglongGrassHash(c + float2(1, 0)), f.x),
+                lerp(QinglongGrassHash(c + float2(0, 1)), QinglongGrassHash(c + 1.0), f.x), f.y);
+}
+
+// Broad rolling gusts that sweep across the field. The blades bend with them and their tips catch the light.
+float QinglongGrassWave(float2 world, float time)
+{
+    const float phase = dot(world, float2(0.91, 0.42)) * 0.085 - time * 0.95 + QinglongGrassNoise(world * 0.035) * 3.0;
+    const float wave = sin(phase) * 0.5 + 0.5;
+    return wave * wave * wave;
+}
+
 void QinglongApplySurface(FragInputs input, inout SurfaceData surface, inout float3 normalTS, inout float3 bentNormalTS)
 {
     const float height = saturate(input.texCoord0.x);
     const float variety = saturate(input.texCoord0.y);
-    const float3 root = lerp(float3(0.023, 0.108, 0.01), float3(0.062, 0.19, 0.014), variety);
-    const float3 leaf = lerp(float3(0.078, 0.36, 0.024), float3(0.20, 0.54, 0.035), variety);
-    const float3 tip = lerp(float3(0.18, 0.50, 0.055), float3(0.33, 0.66, 0.073), variety);
-    surface.baseColor = lerp(lerp(root, leaf, smoothstep(0.04, 0.63, height)),
-                             tip, smoothstep(0.63, 1.0, height));
-    surface.ambientOcclusion = lerp(0.7, 1.0, height);
-    surface.perceptualSmoothness = 0.29;
+    const float3 world = GetAbsolutePositionWS(input.positionRWS);
+    // Large meadow patches drift between deep and sunny yellow-green.
+    const float patch = QinglongGrassNoise(world.xz * 0.06) * 0.7 + QinglongGrassNoise(world.xz * 0.23) * 0.3;
+    const float hue = saturate(patch * 1.3 - 0.15 + (variety - 0.5) * 0.35);
+    const float3 root = lerp(float3(0.012, 0.060, 0.022), float3(0.030, 0.092, 0.016), hue);
+    const float3 body = lerp(float3(0.060, 0.255, 0.035), float3(0.150, 0.360, 0.030), hue);
+    const float3 tip = lerp(float3(0.240, 0.560, 0.080), float3(0.520, 0.700, 0.120), hue);
+    float3 color = lerp(root, body, smoothstep(0.0, 0.55, height));
+    color = lerp(color, tip, smoothstep(0.50, 1.0, height));
+    const float sheen = QinglongGrassWave(world.xz, _TimeParameters.x) * height * height;
+    surface.baseColor = lerp(color, color * 1.35 + float3(0.05, 0.07, 0.01), sheen);
+    surface.ambientOcclusion = lerp(0.55, 1.0, smoothstep(0.0, 0.6, height));
+    surface.perceptualSmoothness = lerp(0.18, 0.42, sheen);
     surface.metallic = 0;
 }
 

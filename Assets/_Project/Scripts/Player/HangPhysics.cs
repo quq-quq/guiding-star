@@ -87,7 +87,7 @@ namespace ShadowTan.Player
             if (body == null) return Vector3.zero;
 
             var velocity = joint != null ? body.linearVelocity : Vector3.zero;
-            if (joint != null) Destroy(joint);
+            if (joint != null) Release(joint);
             joint = null;
             anchor = null;
             body.gameObject.SetActive(false);
@@ -113,8 +113,15 @@ namespace ShadowTan.Player
 
         void OnDestroy()
         {
-            if (anchorBody != null) Destroy(anchorBody.gameObject);
-            if (body != null) Destroy(body.gameObject);
+            if (anchorBody != null) Release(anchorBody.gameObject);
+            if (body != null) Release(body.gameObject);
+        }
+
+        // В EditMode-тестах Destroy запрещён.
+        static void Release(Object target)
+        {
+            if (Application.isPlaying) Destroy(target);
+            else DestroyImmediate(target);
         }
 
         void EnsureBodies()

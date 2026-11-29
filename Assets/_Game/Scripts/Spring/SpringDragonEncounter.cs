@@ -15,7 +15,9 @@ namespace TanShadow.Spring
         [SerializeField] SpringPearlPulse pearl;
         [SerializeField] QinglongPatrolRoute patrolRoute;
         [SerializeField] Transform exitMarker;
-        [SerializeField] VictoryToSpace exit;
+        [SerializeField] SpringVictoryScreen victory;
+        [SerializeField] SpringHitFeedback hitFeedback;
+        [SerializeField] SpringSliceConfig config;
 
         [Header("Окна атаки")]
         [SerializeField, Min(.1f)] float returnWarning = .7f;
@@ -62,16 +64,24 @@ namespace TanShadow.Spring
         public bool DragonPresent => !defeated && !dragon.InEncounterRetreat;
         public bool IsDefeated => defeated;
         public bool IsSheltered => sheltered;
+        public bool PlayerCaught => playerDead;
+
+        SpringSliceConfig Cfg => config;
 
         void Awake()
         {
             cover = GetComponent<YinYangCover>();
-            if (!dragon || !guardian || !pearl || !exit || !exitMarker || !patrolRoute || !patrolRoute.Ready ||
+            if (!dragon || !guardian || !pearl || !victory || !exitMarker || !patrolRoute || !patrolRoute.Ready ||
                 !pearl.TryGetComponent(out pearlCollider) || !pearl.TryGetComponent(out pearlRenderer))
             {
-                Debug.LogError("Spring encounter requires Qinglong, the Guardian, the pearl, a baked route and the return portal.", this);
+                Debug.LogError("Spring encounter requires Qinglong, the Guardian, the pearl, a baked route and the victory screen.", this);
                 enabled = false;
                 return;
+            }
+            if (!config)
+            {
+                Debug.LogWarning("Spring encounter has no SpringSliceConfig; using defaults.", this);
+                config = ScriptableObject.CreateInstance<SpringSliceConfig>();
             }
 
             capsule = guardian.GetComponent<CharacterController>();
@@ -106,8 +116,8 @@ namespace TanShadow.Spring
         void Update()
         {
             float dt = Time.deltaTime;
-            if (dangerAudio) dangerAudio.volume = awareness * .28f;
-            feedback = Mathf.MoveTowards(feedback, 0f, dt * .85f);
+            if (dangerAudio) dangerAudio.volume = awareness * Cfg.dangerHissVolume * Cfg.sfxMaster;
+            feedback = Mathf.MoveTowards(feedback, 0f, dt * Cfg.shakeDecayPerSecond);
             if (playerDead || cover.IsCovering) return;
             if (defeated)
             {
@@ -116,7 +126,7 @@ namespace TanShadow.Spring
                 {
                     leaving = true;
                     PausePlayerInput();
-                    exit.Travel();
+                    victory.Show();
                 }
                 return;
             }
@@ -127,8 +137,8 @@ namespace TanShadow.Spring
                 if (soundedOnDeparture != dragon.DepartureSequence && dragon.ReturnSeconds <= returnWarning)
                 {
                     soundedOnDeparture = dragon.DepartureSequence;
-                    feedback = .53f;
-                    PlayCue(wingRush, .68f);
+                    feedback = Cfg.shakeDragonReturn;
+                    PlayCue(wingRush, Cfg.wingRushVolume);
                 }
                 sheltered = HasCover(PlayerEye, dragon.HeadPosition);
                 RecoverAwareness(dt);
@@ -201,8 +211,10 @@ namespace TanShadow.Spring
             Vector3 normal = toPearl.sqrMagnitude > .0001f ? -toPearl.normalized : -Player.forward;
             Vector3 contact = center + normal * radius;
             bool addsCrack = dragon.InEncounterRetreat && crackedOnDeparture != dragon.DepartureSequence;
-            PlayCue(addsCrack ? pearlCrack : pearlImpact, addsCrack ? .83f : .58f);
-            feedback = .28f;
+            bool finalHit = addsCrack && strikes + 1 == RequiredStrikes;
+            PlayCue(addsCrack ? pearlCrack : pearlImpact, addsCrack ? Cfg.pearlCrackVolume : Cfg.pearlImpactVolume);
+            feedback = Mathf.Max(feedback, finalHit ? Cfg.shakeFinal : addsCrack ? Cfg.shakeCounted : Cfg.shakeHit);
+            if (hitFeedback) hitFeedback.Hit(addsCrack, finalHit);
             if (addsCrack)
             {
                 crackedOnDeparture = dragon.DepartureSequence;
@@ -226,7 +238,7 @@ namespace TanShadow.Spring
         {
             if (defeated || playerDead || !dragon.PearlRolling) return;
             if (Vector3.SqrMagnitude(Player.position - PearlCenter) <= 28f * 28f)
-                feedback = Mathf.Max(feedback, .19f);
+                feedback = Mathf.Max(feedback, Cfg.shakePearlPush);
         }
 
         void BeginDeath()
@@ -236,7 +248,7 @@ namespace TanShadow.Spring
             PausePlayerInput();
             cinematicFocus = .8f;
             dragon.LungeAt(PlayerEye);
-            PlayCue(lungeSound, .88f);
+            PlayCue(lungeSound, Cfg.lungeVolume);
             StartCoroutine(DeathSequence());
         }
 
@@ -294,7 +306,7 @@ namespace TanShadow.Spring
         {
             while (!dragon.ScriptedMotionDone) yield return null;
             cinematicFocus = 0f;
-            PlayCue(finalImpact, .72f);
+            PlayCue(finalImpact, Cfg.finalImpactVolume);
             cover.Run(YinYangCover.Kind.Yang, MarkVictory, ResumePlayerInput);
         }
 
@@ -336,11 +348,11 @@ namespace TanShadow.Spring
                     viewCamera.transform.rotation = Quaternion.Slerp(viewCamera.transform.rotation,
                         Quaternion.LookRotation(direction), cinematicFocus);
             }
-            float amount = .55f * awareness + feedback;
+            float amount = Cfg.shakeFromAwareness * awareness + feedback;
             if (amount < .01f) return;
             float t = Time.unscaledTime;
             viewCamera.transform.position += new Vector3(Mathf.PerlinNoise(t * 16f, 1.7f) - .5f,
-                Mathf.PerlinNoise(7.4f, t * 19f) - .5f, 0f) * (.09f * amount);
+                Mathf.PerlinNoise(7.4f, t * 19f) - .5f, 0f) * (Cfg.shakeAmplitude * amount);
         }
 
         void BuildAudio()
@@ -386,7 +398,7 @@ namespace TanShadow.Spring
 
         void PlayCue(AudioClip clip, float volume)
         {
-            if (cues && clip) cues.PlayOneShot(clip, volume);
+            if (cues && clip) cues.PlayOneShot(clip, volume * Cfg.sfxMaster);
         }
 
     }

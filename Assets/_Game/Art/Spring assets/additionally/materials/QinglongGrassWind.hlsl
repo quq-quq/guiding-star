@@ -11,9 +11,10 @@ void ApplyVertexModification(AttributesMesh input, float3 normalWS, inout float3
     const float height = saturate(input.uv0.x);
     const float flexibility = height * height;
     const float time = timeParameters.x;
-    const float broad = sin(dot(world.xz, float2(0.31, 0.23)) - time * 2.65);
-    const float ripple = sin(dot(world.xz, float2(-0.46, 0.59)) + time * 4.65 + input.uv0.y);
-    const float gust = 0.10 + broad * 0.075 + ripple * 0.030;
+    const float wave = QinglongGrassWave(world.xz, time);
+    const float broad = sin(dot(world.xz, float2(0.31, 0.23)) - time * 2.1);
+    const float ripple = sin(dot(world.xz, float2(-0.46, 0.59)) + time * 4.65 + input.uv0.y * 6.283);
+    const float gust = 0.08 + wave * 0.30 + broad * 0.05 + ripple * 0.025;
     const float2 fromActor = world.xz - _QinglongGrassActor.xz;
     const float2 heading = _QinglongGrassActorMotion.xy;
     const float2 side = float2(heading.y, -heading.x);
@@ -25,7 +26,7 @@ void ApplyVertexModification(AttributesMesh input, float3 normalWS, inout float3
                           * _QinglongGrassActor.w * _QinglongGrassActorMotion.z;
     const float part = clamp((lateral + (input.uv0.y - 0.5) * 0.055) / 0.13, -1.0, 1.0);
     positionRWS.xz += flexibility * (float2(0.91, 0.42) * gust + side * part * influence * 0.34);
-    positionRWS.y -= flexibility * (abs(gust) * 0.12 + influence * 0.095);
+    positionRWS.y -= flexibility * (gust * gust * 0.55 + influence * 0.095);
 
     // Sink blades into their own hill before their tile reaches the streaming edge.
     const float range = _QinglongGrassView.w;

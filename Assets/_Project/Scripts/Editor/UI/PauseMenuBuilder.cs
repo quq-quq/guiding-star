@@ -25,7 +25,7 @@ namespace ShadowTan.EditorTools
         // Рамка 830×830 px: обводка начинается в 56 px от края, радиус угла ~150 px, плюс свечение.
         private const int FrameBorderPx = 220;
         // Сколько пикселей текстуры приходится на пиксель экрана в углах рамки.
-        private const float FramePixelsPerUnit = 5f;
+        private const float FramePixelsPerUnit = 8f;
 
         // Сцены, где игрок управляет героиней (без космоса и слайд-шоу).
         private static readonly string[] HeroineScenes =
@@ -57,17 +57,17 @@ namespace ShadowTan.EditorTools
 
             // Подсказка в левом верхнем углу.
             var hint = Child("EscHint", root.transform);
-            Place(hint, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(48f, -40f), new Vector2(420f, 90f));
+            Place(hint, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(30f, -26f), new Vector2(260f, 54f));
             hint.gameObject.AddComponent<CanvasGroup>();
-            var escSize = new Vector2(152f, 90f); // пропорции текстуры 1126×666
+            var escSize = new Vector2(91f, 54f); // пропорции текстуры 1126×666
             var keyDark = AddImage("Key_Esc_Inactive", hint, Load(EscDarkPath));
             Place(keyDark.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), Vector2.zero, escSize);
             var keyLit = AddImage("Key_Esc_Active", hint, Load(EscLitPath));
             Place(keyLit.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), Vector2.zero, escSize);
-            var hintRu = AddText("HintRu", hint, 32, TextAnchor.MiddleLeft);
-            Place(hintRu.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(158f, 12f), new Vector2(260f, 40f));
-            var hintZh = AddText("HintZh", hint, 20, TextAnchor.MiddleLeft);
-            Place(hintZh.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(158f, -20f), new Vector2(260f, 28f));
+            var hintRu = AddText("HintRu", hint, 20, TextAnchor.MiddleLeft);
+            Place(hintRu.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(94f, 8f), new Vector2(160f, 26f));
+            var hintZh = AddText("HintZh", hint, 13, TextAnchor.MiddleLeft);
+            Place(hintZh.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(94f, -12f), new Vector2(160f, 18f));
             var escHint = hint.gameObject.AddComponent<PauseEscHint>();
             Wire(escHint, ("keyLit", keyLit), ("textRu", hintRu), ("textZh", hintZh));
 
@@ -82,7 +82,7 @@ namespace ShadowTan.EditorTools
             Place(dim.rectTransform, Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
 
             var buttons = Child("Buttons", panel);
-            Place(buttons, Vector2.right, Vector2.right, Vector2.right, new Vector2(-80f, 70f), new Vector2(680f, 120f));
+            Place(buttons, Vector2.right, Vector2.right, Vector2.right, new Vector2(-40f, 30f), new Vector2(380f, 76f));
             var continueButton = AddButton("Button_Continue", buttons, new Vector2(0f, 0f));
             var exitButton = AddButton("Button_Exit", buttons, new Vector2(1f, 0f));
 
@@ -135,15 +135,15 @@ namespace ShadowTan.EditorTools
         private static PauseButton AddButton(string name, RectTransform parent, Vector2 pivot)
         {
             var rt = Child(name, parent);
-            Place(rt, pivot, pivot, pivot, Vector2.zero, new Vector2(320f, 120f));
+            Place(rt, pivot, pivot, pivot, Vector2.zero, new Vector2(180f, 76f));
             var frameDark = AddImage("Frame_Inactive", rt, Load(FrameDarkPath));
             Sliced(frameDark);
             var frameLit = AddImage("Frame_Active", rt, Load(FrameLitPath));
             Sliced(frameLit);
-            var ru = AddText("TextRu", rt, 34, TextAnchor.MiddleCenter);
-            Place(ru.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 12f), new Vector2(300f, 44f));
-            var zh = AddText("TextZh", rt, 20, TextAnchor.MiddleCenter);
-            Place(zh.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -22f), new Vector2(300f, 28f));
+            var ru = AddText("TextRu", rt, 21, TextAnchor.MiddleCenter);
+            Place(ru.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 8f), new Vector2(170f, 28f));
+            var zh = AddText("TextZh", rt, 13, TextAnchor.MiddleCenter);
+            Place(zh.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -14f), new Vector2(170f, 18f));
             var button = rt.gameObject.AddComponent<PauseButton>();
             Wire(button, ("frameLit", frameLit), ("textRu", ru), ("textZh", zh));
             return button;

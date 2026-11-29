@@ -23,12 +23,21 @@ namespace TanShadow.Spring
 
         void LateUpdate()
         {
+            float sensitivity = ShadowTan.UI.PauseSettings.LookSensitivity;
             var mouse = Mouse.current;
             if (mouse != null && Cursor.lockState == CursorLockMode.Locked)
             {
                 var delta = mouse.delta.ReadValue();
-                yaw += delta.x * .13f;
-                pitch = Mathf.Clamp(pitch - delta.y * .13f, -24f, 64f);
+                yaw += delta.x * .13f * sensitivity;
+                pitch = Mathf.Clamp(pitch - delta.y * .13f * sensitivity, -24f, 64f);
+            }
+
+            var pad = Gamepad.current;
+            if (pad != null)
+            {
+                Vector2 stick = pad.rightStick.ReadValue();
+                yaw += stick.x * 170f * sensitivity * Time.deltaTime;
+                pitch = Mathf.Clamp(pitch - stick.y * 110f * sensitivity * Time.deltaTime, -24f, 64f);
             }
 
             Quaternion rotation = Quaternion.Euler(pitch, yaw, 0);

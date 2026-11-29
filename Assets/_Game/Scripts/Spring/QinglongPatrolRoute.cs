@@ -47,6 +47,7 @@ namespace TanShadow.Spring
         [SerializeField, HideInInspector] float[] crests;
         [SerializeField, HideInInspector] Vector2[] flightClearance;
         [SerializeField, HideInInspector] float[] flightCeiling;
+        [SerializeField, HideInInspector] Vector2[] weaveRoom;
         [SerializeField, HideInInspector] float[] departureOffsets;
         [SerializeField, HideInInspector] Shelter[] shelters;
 
@@ -112,6 +113,17 @@ namespace TanShadow.Spring
             return Vector2.Lerp(flightClearance[i - 1], flightClearance[i], Mathf.InverseLerp(distance[i - 1], distance[i], station));
         }
 
+        // Free room to the left and right of the flight line for the wall-to-wall weave.
+        public Vector2 WeaveRoom(float station)
+        {
+            if (weaveRoom?.Length != distance.Length) return FlightClearance(station);
+            station = Mathf.Clamp(station, 0f, Length);
+            int i = Array.BinarySearch(distance, station);
+            if (i >= 0) return weaveRoom[i];
+            i = ~i;
+            return Vector2.Lerp(weaveRoom[i - 1], weaveRoom[i], Mathf.InverseLerp(distance[i - 1], distance[i], station));
+        }
+
         public float FlightCeiling(float station)
         {
             if (flightCeiling?.Length != distance.Length) return 42f;
@@ -141,6 +153,10 @@ namespace TanShadow.Spring
         }
 
 #if UNITY_EDITOR
+        public Vector3[] BakedCenters => pearlCenters;
+        public float[] BakedDistance => distance;
+        public void SetWeaveRoom(Vector2[] room) => weaveRoom = room;
+
         public void SetBakedPath(Vector3[] centers, float[] boundaries, float[] rim, Vector2[] clearance, float[] ceiling, float[] exits, Shelter[] cover)
         {
             pearlCenters = centers;
