@@ -1,0 +1,100 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 74e248105c1d44aa28aba5991f2c7aaa, type: 3}
+  m_Name: SpringSliceConfig
+  m_EditorClassIdentifier: Assembly-CSharp::TanShadow.Spring.SpringSliceConfig
+  objectiveText: "\u0423\u0431\u0435\u0439 \u0426\u0438\u043D\u043B\u0443\u043D\u0430 \u2014 4 \u043F\u043E\u043F\u0430\u0434\u0430\u043D\u0438\u044F"
+  objectiveDelay: 1.2
+  objectiveSeconds: 7
+  textFadeSeconds: 0.6
+  hintDelay: 2
+  hintMaxSeconds: 45
+  moveDoneMeters: 2.5
+  objectiveFontSize: 46
+  hintFontSize: 30
+  hints:
+  - id: move
+    keyboardText: "\u0414\u0432\u0438\u0436\u0435\u043D\u0438\u0435 \u2014 WASD, \u043A\u0430\u043C\u0435\u0440\u0430 \u2014 \u043C\u044B\u0448\u044C"
+    gamepadText: "\u0414\u0432\u0438\u0436\u0435\u043D\u0438\u0435 \u2014 \u043B\u0435\u0432\u044B\u0439 \u0441\u0442\u0438\u043A, \u043A\u0430\u043C\u0435\u0440\u0430 \u2014 \u043F\u0440\u0430\u0432\u044B\u0439 \u0441\u0442\u0438\u043A"
+  - id: attack
+    keyboardText: "\u0423\u0434\u0430\u0440 \u2014 \u043B\u0435\u0432\u0430\u044F \u043A\u043D\u043E\u043F\u043A\u0430 \u043C\u044B\u0448\u0438"
+    gamepadText: "\u0423\u0434\u0430\u0440 \u2014 A"
+  - id: dive
+    keyboardText: "\u041D\u044B\u0440\u043E\u043A \u2014 \u043F\u0440\u043E\u0431\u0435\u043B"
+    gamepadText: "\u041D\u044B\u0440\u043E\u043A \u2014 B"
+  hitstopCounted: 0.08
+  hitstopOther: 0.06
+  shakeAmplitude: 0.09
+  shakeFromAwareness: 0.55
+  shakeHit: 0.28
+  shakeCounted: 0.5
+  shakeFinal: 0.9
+  shakeDragonReturn: 0.53
+  shakePearlPush: 0.19
+  shakeDecayPerSecond: 0.85
+  flashCounted: 0.28
+  flashFinal: 0.8
+  flashSeconds: 0.18
+  flashColor: {r: 1, g: 0.93, b: 0.78, a: 1}
+  swingClip: {fileID: 8300000, guid: 07c792b7a4feac54780084c24fca9672, type: 3}
+  swingVolume: 0.45
+  hitLayerClip: {fileID: 8300000, guid: 223e3f4e9da9718488dcc0719dd6d648, type: 3}
+  hitLayerVolume: 0.55
+  dangerHissVolume: 0.28
+  awarenessVignette: 0.3
+  lungeFlashSeconds: 0.9
+  sfxMaster: 1
+  wingRushVolume: 0.68
+  lungeVolume: 0.88
+  finalImpactVolume: 0.72
+  pearlImpactVolume: 0.58
+  pearlCrackVolume: 0.83
+  windClip: {fileID: 8300000, guid: 23dba36160023e44b933bdd89fbea514, type: 3}
+  windVolume: 0.2
+  waterVolume: 0.05
+  birdClips:
+  - {fileID: 8300000, guid: 9adf8d31b23aa2a4ebcc7027e8de583d, type: 3}
+  birdVolume: 0.3
+  birdMinInterval: 14
+  birdMaxInterval: 30
+  musicVolume: 0.1
+  duckAtFullAwareness: 0.7
+  ambienceFadeInSeconds: 4
+  musicNotes:
+  - 220
+  - 261.63
+  - 293.66
+  - 329.63
+  - 392
+  - 440
+  - 523.25
+  musicNoteSeconds: 5
+  musicNoteDecay: 1.1
+  musicMinGap: 3.5
+  musicMaxGap: 7
+  titleRu: "\u041F\u043E\u0431\u0435\u0434\u0430"
+  titleZh: "\u80DC\u5229"
+  timeLabelRu: "\u0412\u0440\u0435\u043C\u044F \u043F\u0440\u043E\u0445\u043E\u0436\u0434\u0435\u043D\u0438\u044F"
+  timeLabelZh: "\u901A\u5173\u65F6\u95F4"
+  promptRu: "\u041D\u0430\u0436\u043C\u0438 A \u0438\u043B\u0438 Enter \u2014 \u0432 \u043C\u0435\u043D\u044E"
+  victoryFadeInSeconds: 1.5
+  resultSeconds: 5
+  skipLockSeconds: 1.5
+  creditsSpeed: 70
+  autoReturnSeconds: 12
+  credits: "ShadowTan\n\n\u0426\u0438\u043D\u043B\u0443\u043D \xB7 \u0432\u0435\u0441\u043D\u0430\n\n\u0418\u0433\u0440\u0430 \u0434\u043B\u044F \u0434\u0436\u0435\u043C\u0430 \u0437\u0430 48 \u0447\u0430\u0441\u043E\u0432\n\n\u0410\u0432\u0442\u043E\u0440\u044B \u2014 [Tbd] \u0432\u043F\u0438\u0448\u0438 \u043A\u043E\u043C\u0430\u043D\u0434\u0443\n\n\u0421\u043F\u0430\u0441\u0438\u0431\u043E \u0437\u0430 \u0438\u0433\u0440\u0443"
+  titleFontSize: 96
+  bodyFontSize: 40
+  creditsFontSize: 34
+  fonts: {fileID: 11400000, guid: bc1bd53ee0dbb554a8bc48c107b655b7, type: 2}
+  loadingCover: {fileID: 11400000, guid: 864ed0203166ab9458aaf3b55b25a216, type: 2}
+  mainMenuScene: 01_MainMenu

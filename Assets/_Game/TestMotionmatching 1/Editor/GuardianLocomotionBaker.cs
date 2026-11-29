@@ -46,6 +46,13 @@ namespace TanShadow.MotionMatchingLab.Editor
             if (!guardian)
                 throw new InvalidOperationException("The scene is missing its Guardian controller.");
 
+            Bake(guardian, DataPath);
+            EditorSceneManager.MarkSceneDirty(scene);
+        }
+
+        // Bakes the locomotion database for the given Guardian into dataPath and assigns it to that Guardian.
+        public static GuardianLocomotionData Bake(MotionLabGuardian guardian, string dataPath)
+        {
             var configuration = new SerializedObject(guardian);
             var visual = configuration.FindProperty("visual").objectReferenceValue as Animator;
             var holder = configuration.FindProperty("visualOffset").objectReferenceValue as Transform;
@@ -80,7 +87,7 @@ namespace TanShadow.MotionMatchingLab.Editor
                         if (!selected.Any(entry => entry.clip.gait == gait && entry.direction == direction && entry.role == role))
                             throw new InvalidOperationException($"Missing {gait} {direction} {role} in the source database.");
 
-            var existing = AssetDatabase.LoadMainAssetAtPath(DataPath);
+            var existing = AssetDatabase.LoadMainAssetAtPath(dataPath);
             if (existing && !(existing is GuardianLocomotionData))
                 throw new InvalidOperationException("The Guardian locomotion asset path is already occupied.");
 
@@ -158,7 +165,7 @@ namespace TanShadow.MotionMatchingLab.Editor
             {
                 data = ScriptableObject.CreateInstance<GuardianLocomotionData>();
                 data.SetData(entries, bonePaths, idleToeHeight);
-                AssetDatabase.CreateAsset(data, DataPath);
+                AssetDatabase.CreateAsset(data, dataPath);
             }
             else
             {
@@ -170,8 +177,8 @@ namespace TanShadow.MotionMatchingLab.Editor
             Undo.RecordObject(guardian, "Assign Guardian locomotion");
             guardian.ConfigureLocomotion(data);
             PrefabUtility.RecordPrefabInstancePropertyModifications(guardian);
-            EditorSceneManager.MarkSceneDirty(scene);
             Debug.Log($"Guardian locomotion baked from {entries.Length} clips ({entries.Sum(entry => entry.frames.Length)} match frames).");
+            return data;
         }
 
         static ClipRole? SelectRole(MotionClip clip, out Direction direction, out Direction fromDirection, out Gait fromGait)

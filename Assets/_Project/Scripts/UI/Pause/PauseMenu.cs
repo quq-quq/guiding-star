@@ -20,6 +20,8 @@ namespace ShadowTan.UI
         [SerializeField] private UnityEngine.UI.Image dim;
         [SerializeField] private PauseButton continueButton;
         [SerializeField] private PauseButton exitButton;
+        [Tooltip("Необязательно: громкость, чувствительность, полный экран. Пусто — пауза без настроек.")]
+        [SerializeField] private PauseSettingsPanel settings;
 
         private const float NavigateThreshold = 0.5f;
 
@@ -27,6 +29,8 @@ namespace ShadowTan.UI
         private readonly List<InputAction> suspended = new List<InputAction>();
         private int selected;
         private int lastNavigate;
+        private int ignorePauseFrame = -1;
+        private bool settingsFocused;
         private bool leaving;
         private float timeScaleBefore = 1f;
         private CursorLockMode gameplayLock;
@@ -49,6 +53,7 @@ namespace ShadowTan.UI
             c.a = config.dimAlpha;
             dim.color = c;
             panel.alpha = 0f;
+            if (settings != null) settings.Setup(config, panel.transform);
         }
 
         private void OnEnable() => pauseAction.Enable();
@@ -70,14 +75,27 @@ namespace ShadowTan.UI
             if (leaving) return;
             if (!IsPaused)
             {
-                if (pauseAction.WasPressedThisFrame() && CanPause()) Pause();
+                if (pauseAction.WasPressedThisFrame() && CanPause() && Time.frameCount != ignorePauseFrame) Pause();
                 return;
             }
 
             if (cancel.WasPressedThisFrame()) { Resume(); return; }
 
-            float x = navigate.ReadValue<Vector2>().x;
+            Vector2 stick = navigate.ReadValue<Vector2>();
+            float x = stick.x;
             int dir = x > NavigateThreshold ? 1 : x < -NavigateThreshold ? -1 : 0;
+
+            if (settings != null)
+            {
+                bool focused = settings.Tick(stick, submit.WasPressedThisFrame());
+                if (focused != settingsFocused)
+                {
+                    settingsFocused = focused;
+                    if (focused) { continueButton.SetLit(false, instant: false); exitButton.SetLit(false, instant: false); }
+                    else { Select(selected, instant: false); lastNavigate = dir; }
+                }
+                if (focused) return;
+            }
             if (dir != 0 && dir != lastNavigate) Select(dir > 0 ? 1 : 0, instant: false);
             lastNavigate = dir;
 
@@ -99,6 +117,19 @@ namespace ShadowTan.UI
 
         private bool CanPause() => !LoadingCover.IsCovering && Time.timeScale > 0f;
 
+        // Открыть паузу или закрыть, если уже открыта. Для внешних источников ввода (кнопка меню геймпада).
+        public void TogglePause()
+        {
+            if (leaving) return;
+            if (IsPaused)
+            {
+                // Нажатие, закрывшее паузу, не должно в этом же кадре открыть её снова через Gameplay/Pause.
+                ignorePauseFrame = Time.frameCount;
+                Resume();
+            }
+            else if (CanPause()) Pause();
+        }
+
         private void Pause()
         {
             IsPaused = true;
@@ -111,6 +142,8 @@ namespace ShadowTan.UI
 
             Select(0, instant: true);
             lastNavigate = 0;
+            settingsFocused = false;
+            if (settings != null) settings.OnPaused();
             escHint.Press();
         }
 

@@ -1,0 +1,45 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 879fb7c2502d842659ed667d9a2d2580, type: 3}
+  m_Name: PauseSettingsConfig
+  m_EditorClassIdentifier: ShadowTan.UI::ShadowTan.UI.PauseSettingsConfig
+  volumeRu: "\u0413\u0440\u043E\u043C\u043A\u043E\u0441\u0442\u044C"
+  volumeZh: "\u97F3\u91CF"
+  defaultVolume: 0.8
+  volumeStep: 0.05
+  sensitivityRu: "\u0427\u0443\u0432\u0441\u0442\u0432\u0438\u0442\u0435\u043B\u044C\u043D\u043E\u0441\u0442\u044C"
+  sensitivityZh: "\u7075\u654F\u5EA6"
+  defaultSensitivity: 1
+  minSensitivity: 0.3
+  maxSensitivity: 2
+  sensitivityStep: 0.1
+  fullScreenRu: "\u041F\u043E\u043B\u043D\u044B\u0439 \u044D\u043A\u0440\u0430\u043D"
+  fullScreenZh: "\u5168\u5C4F"
+  onRu: "\u0412\u043A\u043B"
+  offRu: "\u0412\u044B\u043A\u043B"
+  repeatDelay: 0.35
+  repeatInterval: 0.08
+  position: {x: 0, y: 60}
+  rowWidth: 900
+  rowHeight: 96
+  rowSpacing: 16
+  labelSize: 38
+  secondarySize: 22
+  valueSize: 34
+  labelWidth: 340
+  barWidth: 300
+  barHeight: 10
+  barCenterX: 100
+  valueWidth: 130
+  rowLit: {r: 1, g: 1, b: 1, a: 0.12}
+  barFill: {r: 1, g: 1, b: 1, a: 0.9}
+  barTrack: {r: 1, g: 1, b: 1, a: 0.2}

@@ -356,12 +356,13 @@ public sealed partial class QinglongHillGrass : MonoBehaviour
             float angle = azimuth + blade * 2.39996f + Random01(ref seed) * .55f;
             var wide = new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle));
             var lean = new Vector3(-wide.z, 0f, wide.x);
-            Vector3 basePoint = root + wide * Mathf.Lerp(-.047f, .047f, Random01(ref seed));
-            float height = clumpHeight * Mathf.Lerp(.55f, 1.04f, Random01(ref seed));
-            float halfWidth = Mathf.Lerp(.024f, .054f, Random01(ref seed));
-            float arc = Mathf.Lerp(.08f, .44f, Random01(ref seed)) * height;
+            Vector3 basePoint = root + wide * Mathf.Lerp(-.09f, .09f, Random01(ref seed));
+            float height = clumpHeight * Mathf.Lerp(.6f, 1.08f, Random01(ref seed));
+            float halfWidth = Mathf.Lerp(.022f, .042f, Random01(ref seed));
+            float arc = Mathf.Lerp(.10f, .40f, Random01(ref seed)) * height;
             float tone = Random01(ref seed);
-            Vector3 normal = (lean * .46f + Vector3.up).normalized;
+            // Nearly upright normals light the whole meadow as one soft surface.
+            Vector3 normal = (lean * .12f + Vector3.up).normalized;
             var tangent = new Vector4(wide.x, 0f, wide.z, 1f);
             int first = vertices.Count;
 
@@ -376,7 +377,7 @@ public sealed partial class QinglongHillGrass : MonoBehaviour
             for (int ring = 0; ring < 2; ring++)
             {
                 float t = ring * .50f;
-                float width = halfWidth * (ring == 0 ? .78f : .81f);
+                float width = halfWidth * (ring == 0 ? 1f : .62f);
                 Vector3 bend = basePoint + Vector3.up * (height * t) + lean * (arc * t * t);
                 Point(bend - wide * width, t);
                 Point(bend + wide * width, t);

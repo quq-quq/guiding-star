@@ -268,7 +268,6 @@ namespace TanShadow.Spring
                     remaining -= step;
                 }
                 // The spine and IK only update once for each rendered pose.
-                spineDeltaTime = dt;
                 Look(dt);
                 Pose();
                 PawIK();
@@ -1737,19 +1736,61 @@ namespace TanShadow.Spring
         }
 
         // ------------------------------------------------------------------ поза
+        // Patrol pose: joints at arc-length steps along the body curve. Unlike the chord intersection below it
+        // cannot jump to another crossing where the curve folds back on itself.
+        void SolveJointsAlongCurve()
+        {
+            J[0] = bodyP[0]; jointUp[0] = bodyUp[0];
+            int seg = 0;
+            float segStart = 0f, target = 0f;
+            for (int k = 0; k < 19; k++)
+            {
+                target += chord[k];
+                float segLength = (bodyP[seg + 1] - bodyP[seg]).magnitude;
+                while (seg < bodyP.Count - 2 && segStart + segLength < target)
+                {
+                    segStart += segLength;
+                    seg++;
+                    segLength = (bodyP[seg + 1] - bodyP[seg]).magnitude;
+                }
+                float x = segLength > 1e-6f ? Mathf.Clamp01((target - segStart) / segLength) : 0f;
+                Vector3 raw = Vector3.Lerp(bodyP[seg], bodyP[seg + 1], x);
+                Vector3 step = raw - J[k];
+                J[k + 1] = step.sqrMagnitude > 1e-6f ? J[k] + step.normalized * chord[k] : raw;
+                jointUp[k + 1] = Vector3.Lerp(bodyUp[seg], bodyUp[seg + 1], x);
+            }
+        }
+
+        void SolveJoints()
+        {
+            J[0] = bodyP[0]; jointUp[0] = bodyUp[0];
+            int seg = 0;
+            for (int k = 0; k < 19; k++)
+            {
+                Vector3 a = J[k];
+                float c = chord[k];
+                while (seg < bodyP.Count - 2 && (bodyP[seg + 1] - a).sqrMagnitude < c * c) seg++;
+                Vector3 p0 = bodyP[seg], p1 = bodyP[seg + 1], d = p1 - p0, w = p0 - a;
+                float A = Vector3.Dot(d, d), B = 2f * Vector3.Dot(w, d), C = Vector3.Dot(w, w) - c * c;
+                float x = A > 1e-8f ? Mathf.Clamp01((-B + Mathf.Sqrt(Mathf.Max(B * B - 4f * A * C, 0f))) / (2f * A)) : 0f;
+                J[k + 1] = p0 + d * x;
+                jointUp[k + 1] = Vector3.Lerp(bodyUp[seg], bodyUp[seg + 1], x);
+            }
+        }
+
         void Pose()
         {
             if (!rigReady || track.Count < 2) return;
             bool smoothPatrol = patrolReady && scriptedMotion == ScriptedMotion.None;
             float ds = smoothPatrol && bodyLength > 35f ? .78f : .5f;
-            int n = Mathf.CeilToInt((bodyLength + (smoothPatrol ? 10f : 4f)) / ds) + 1;
+            int n = Mathf.CeilToInt((bodyLength + (smoothPatrol ? Mathf.Max(10f, bodyLength * .25f) : 4f)) / ds) + 1;
             bodyP.Clear(); bodyUp.Clear();
             float aLat = .08f * bodyLength * waveAmount, aVer = .056f * bodyLength * waveAmount, rollMax = .25f * waveAmount;
             float envLen = .4f * bodyLength;
             for (int i = 0; i < n; i++)
             {
                 float s = i * ds, u = headU - s;
-                Vector3 p = smoothPatrol ? SmoothPatrolPosition(u, s) : TrackPos(u);
+                Vector3 p = TrackPos(u);
                 Vector3 T = TrackTangent(u, smoothPatrol ? 2f : 1f);
                 var h = HistAt(u);
                 Vector3 up = Vector3.ProjectOnPlane(h.up, T);
@@ -1771,20 +1812,13 @@ namespace TanShadow.Spring
             }
 
             // суставы на точных расстояниях вдоль тела
-            J[0] = bodyP[0]; jointUp[0] = bodyUp[0];
-            int seg = 0;
-            for (int k = 0; k < 19; k++)
+            if (smoothPatrol)
             {
-                Vector3 a = J[k];
-                float c = chord[k];
-                while (seg < bodyP.Count - 2 && (bodyP[seg + 1] - a).sqrMagnitude < c * c) seg++;
-                Vector3 p0 = bodyP[seg], p1 = bodyP[seg + 1], d = p1 - p0, w = p0 - a;
-                float A = Vector3.Dot(d, d), B = 2f * Vector3.Dot(w, d), C = Vector3.Dot(w, w) - c * c;
-                float x = A > 1e-8f ? Mathf.Clamp01((-B + Mathf.Sqrt(Mathf.Max(B * B - 4f * A * C, 0f))) / (2f * A)) : 0f;
-                J[k + 1] = p0 + d * x;
-                jointUp[k + 1] = Vector3.Lerp(bodyUp[seg], bodyUp[seg + 1], x);
+                SmoothBodyCurve(ds);
+                SolveJointsAlongCurve();
+                ResolveBodyUps();
             }
-            if (smoothPatrol) SmoothPatrolSpine();
+            else SolveJoints();
 
             // поворот головы: 45 % шея, остальное голова
             var rot = poseRotations;

@@ -65,6 +65,7 @@ namespace TanShadow.DebugTools
             else if (combatant.IsBlocking) color = blockColor;
             else if (huajin != null && huajin.IsCharged) color = Color.Lerp(baseColor, huajinColor, 0.6f + 0.4f * Mathf.Sin(Time.time * 16f));
 
+            block ??= new MaterialPropertyBlock();   // после горячей перезагрузки скриптов поле пустое
             target.GetPropertyBlock(block);
             block.SetColor(BaseColorId, color);
             target.SetPropertyBlock(block);
