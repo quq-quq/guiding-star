@@ -3,6 +3,7 @@
     "rootNamespace": "ShadowTan.EditorTools",
     "references": [
         "ShadowTan.Core",
+        "ShadowTan.Flow",
         "ShadowTan.Combat",
         "ShadowTan.Player",
         "ShadowTan.Gameplay.Autumn",

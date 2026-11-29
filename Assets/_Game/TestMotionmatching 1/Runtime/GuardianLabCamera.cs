@@ -79,22 +79,22 @@ namespace TanShadow.MotionMatchingLab
                 {
                     MouseActionsEnabled = captured;
                     if (captured)
-                        Orbit(mouse.delta.ReadValue());
+                        Orbit(ShadowTan.Core.Services.PlayerSettings.Look("LookMouse", mouse.delta.ReadValue()) * ShadowTan.Core.Services.PlayerSettings.MouseSensitivity);
                 }
             }
 
             if (pad != null)
             {
-                Vector2 look = pad.rightStick.ReadValue();
+                Vector2 look = ShadowTan.Core.Services.PlayerSettings.Look("LookPad", pad.rightStick.ReadValue());
                 if (look.sqrMagnitude > .01f)
-                    Orbit(look * 420f * Mathf.Min(Time.unscaledDeltaTime, .05f));
+                    Orbit(look * 420f * Mathf.Min(Time.unscaledDeltaTime, .05f) * ShadowTan.Core.Services.PlayerSettings.PadSensitivity);
             }
         }
 
         void Orbit(Vector2 delta)
         {
             yaw = Mathf.Repeat(yaw + delta.x * lookSensitivity, 360f);
-            pitch = Mathf.Clamp(pitch - delta.y * lookSensitivity, MinPitch, MaxPitch);
+            pitch = Mathf.Clamp(pitch - delta.y * lookSensitivity * ShadowTan.Core.Services.PlayerSettings.VerticalSign, MinPitch, MaxPitch);
         }
 
         void ReleaseMouse()

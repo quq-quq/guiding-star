@@ -628,7 +628,7 @@ Assets/_Project/
 | 9–10 | `Winter_Gameplay`, `Winter_Art` | Зима | так же | |
 | — | `Scenes/Dev/Sandbox_*` | Песочницы для прототипов (не в сборке) | Вручную | |
 | 9–12 (сейчас) | `_Game/Scenes/Space_After{Qinglong,Zhuque,Baihu,Xuanwu}` | Космос с МКС после каждого босса (§13.5) | После победы, под белой заливкой | До подлёта к МКС |
-| 0 (сейчас) | `_Project/Scenes/01_MainMenu` | Заглушка главного меню (`MainMenuStub`): «Новая игра», «Выход» | Первая при старте; после финала (§19.6) | В меню |
+| 0 (сейчас) | `_Project/Scenes/01_MainMenu` | Визуальный этап настоящего меню (`MainMenuScreen`, UI Toolkit); старый `MainMenuStub` отключён | Первая при старте; после финала (§19.6) | В меню |
 
 В редакторе при нажатии Play в любой сцене `EditorBootstrapper` (§25.3) сначала поднимает `00_Boot`, а затем возвращает открытую сцену как активную. Поэтому любую сцену можно тестировать напрямую.
 
@@ -837,6 +837,7 @@ EventBus — типизированная шина
 | Flow | `SceneLoadStarted` | сцена | SceneService | Debug |
 | Flow | `SceneLoadCompleted` | сцена | SceneService | World (применить состояние), Debug |
 | Flow | `NewGameStarted` | — | GameFlow | Progression, Save |
+| Flow (текущий срез) | `RestoreCheckpointRequested` | `SaveData` | GameFlow под заливкой | MenuLegacyBridge: позиция и состояние побеждённого сезона |
 | Flow | `SeasonEntered` | сезон, состояние мира | GameFlow | Audio, Atmosphere, Encounter |
 | Flow | `HubEntered` | откуда (сезон или ничего) | GameFlow | Progression, Narrative, Audio |
 | Player | `PlayerSpawned` | позиция, поворот | Player | Camera, Encounters, Debug |
@@ -3748,6 +3749,16 @@ TransitionService.выполнитьПодЗаливкой(профиль, ра�
 
 Фон — сцена `01_MainMenu` (TBD: вид Перекрёстка или нейтральный фон).
 
+**В работе, 30.11.2026 — промежуточная реализация, вид согласован автором.** `Scripts/UI/Menu/MainMenuScreen` + `UI/Screens/MainMenu.uxml`, тема `UI/Themes/Theme_Default.uss`, базовая runtime-тема `MenuRuntime.tss`. `Data/UI/Menu/UIConfig` хранит ссылки, композицию, цвета и локализованные таблицы строк с ключами `ui.*` (Unity Localization пока не установлен). Небольшой исходный PNG без изменения пикселей импортирован в `Art/UI/Menu/Logo.png`, альфа сохранена, показ `scale-to-fit`.
+
+Фон — настоящая 3D-небесная сфера с четырьмя кольцами и объёмными звёздами; `MainMenuBackdrop` медленно облетает её по немасштабированному времени. Геометрия, камера и HDRP Volume (DoF, виньетка, bloom, фиксированная экспозиция) настраиваются в `Data/UI/Menu/MenuBackdrop`. Неутверждённые значения помечены `[Tbd]`. Редакторская сборка: `ShadowTan/Setup/UI/Build Main Menu`; работает только в `01_MainMenu`, не сохраняет другие сцены. Тесты визуального этапа: `Scripts/Tests/EditMode/Menu` (проверены 5/5 до добавления сервисов).
+
+Добавлены `UIRouter`, `SettingsScreen`, модальные подтверждения, разделы звука/управления/клавиатуры/геймпада/видео и возврат видеонастроек по тайм-ауту. `Scripts/Flow/BootInstaller` поднимает сервисы из `Resources/MenuServices` перед загрузкой сцены; это адаптер к текущему срезу, а не перевод всего проекта на целевую сцену `00_Boot`. `GameFlow`, `SettingsService`, `InputBindingService`, `AudioService` связаны с UI через контракты `Core/Contracts`. `Scripts/Integration/MenuLegacyBridge` (Assembly-CSharp) связывает текущие сезонные события и контроллеры с сервисами без изменений игровых сцен. Для MotionLabGuardian добавлен сохраняемый Input Actions asset `Settings/Input/MenuHeroine.inputactions`; старый прямой ввод остаётся fallback при отсутствии сервиса. `Audio/Menu` содержит собственный синтезированный спокойный эмбиент, два UI-звука, `AudioCue` и микшер; сборка через редактор не перезаписывает существующие дорожки.
+
+«Новая игра» сохраняет выбор стартовой сцены через `VerticalSliceFlowConfig`, без изменения вступления. Автор выбрал один слот и автосейв после босса. Реализация также фиксирует точку при входе в сцену и завершённый сюжетный бит при выходе из слайд-шоу; удары внутри боя не сохраняются. Для продолжения в побеждённом сезоне добавлены `RestoreDefeatedState` без повторной публикации победы. Настройки сохраняются отдельно; настройки паузы используют тот же сервис. DLSS не подключён: пакет NVIDIA отсутствует, пункт сообщает об отсутствии поддержки.
+
+**Статус проверки перед промежуточным коммитом:** новая реализация скомпилирована, меню запускалось в Play Mode. В ходе проверки возник сбой состояния HDRP редактора (null CustomPass render texture); после пересоздания pipeline меню снова отрисовывалось без ошибок. Полная проверка UI-навигации, переназначений, перезапуска, автосейва и восстановления позиции ещё не завершена. Не считать этот коммит готовой проверенной версией; необходимы интеграционные тесты и финальные скриншоты. На момент публикации WIP Unity перестала отвечать через MCP.
+
 #### 20.3.2 `PauseScreen` (`Pause.uxml`)
 
 | Элемент | Действие |
@@ -4064,6 +4075,8 @@ TransitionService.выполнитьПодЗаливкой(профиль, ра�
 ### 23.6 Формат
 
 **SaveData** — файл `Application.persistentDataPath/save.json`
+
+**Реализация в работе:** `Scripts/Core/Save/JsonSaveService`, `SaveData`, `CheckpointData`, `SaveMigrator`; версия формата повышена до 2. К полям v1 добавлен `checkpoint` (`sceneId`, `hasTransform`, `position`, `rotation`). Миграция v1 → v2 создаёт пустую точку; `GameFlow` выбирает сцену по `currentSeasonId`. Запись сериализуется на главном потоке, затем выполняется через очередь фоновых операций, временный файл и `File.Replace` с `.bak`. Интеграционная проверка ещё не завершена (§20.3.1).
 
 | Поле | Что это |
 |---|---|

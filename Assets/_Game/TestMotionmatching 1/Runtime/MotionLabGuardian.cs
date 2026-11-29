@@ -177,7 +177,9 @@ namespace TanShadow.MotionMatchingLab
                 return;
             if (externallyCarried)
             {
-                if (state == State.Hang && Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame)
+                bool stab = ShadowTan.Core.Services.Services.TryGet<ShadowTan.Core.Contracts.IGameplayInputService>(out var carriedInput)
+                    ? carriedInput.Pressed("Attack") : Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame;
+                if (state == State.Hang && stab)
                     Begin(State.Stab, Clip.Stab, .07f);
                 Tick(Vector2.zero, false, false, false, false, false, false, Time.deltaTime);
                 return;
@@ -208,7 +210,19 @@ namespace TanShadow.MotionMatchingLab
 
             Vector2 move;
             bool walk, sprint, left, right, grab, dive, gesture;
-            if (padActive)
+            if (ShadowTan.Core.Services.Services.TryGet<ShadowTan.Core.Contracts.IGameplayInputService>(out var savedInput))
+            {
+                move = savedInput.ReadVector("Move");
+                walk = savedInput.Walking;
+                sprint = savedInput.Held("Sprint");
+                bool allowAttack = savedInput.UsingGamepad || mouseActions || movementCamera;
+                left = allowAttack && savedInput.Pressed("Attack");
+                right = allowAttack && savedInput.Pressed("AttackRight");
+                grab = enableBarAction && savedInput.Pressed("Grab");
+                dive = savedInput.Pressed("Roll");
+                gesture = savedInput.Pressed("Gesture");
+            }
+            else if (padActive)
             {
                 move = padMove;
                 walk = padMove.magnitude < .55f;

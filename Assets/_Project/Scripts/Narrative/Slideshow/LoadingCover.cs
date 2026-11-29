@@ -32,6 +32,8 @@ namespace ShadowTan.Narrative
         private Kind kind;
         private bool showDot;
         private float revealSeconds = -1f;
+        private IEnumerator beforeReveal;
+        private float fadeInSeconds;
 
         // Что показать под заливкой после загрузки, перед тем как она уйдёт (сообщение «голоса звезды»).
         private IEnumerator pendingHold;
@@ -40,13 +42,17 @@ namespace ShadowTan.Narrative
         // Загрузить сцену под заливкой.
         //   showDot = false — без точки-сердцебиения (выход в меню после финала).
         //   revealSeconds — своё время исчезновения заливки; меньше нуля — из конфига.
-        public static void LoadScene(string sceneName, Kind kind, LoadingCoverConfig config, bool showDot = true, float revealSeconds = -1f)
+        public static void LoadScene(string sceneName, Kind kind, LoadingCoverConfig config, bool showDot = true, float revealSeconds = -1f,
+            IEnumerator beforeReveal = null, float fadeInSeconds = 0f)
         {
             var cover = Ensure(config);
             if (cover.covering) return;
             cover.showDot = showDot;
             cover.revealSeconds = revealSeconds;
+            cover.beforeReveal = beforeReveal;
+            cover.fadeInSeconds = fadeInSeconds;
             cover.Show(kind);
+            if (fadeInSeconds > 0f) cover.SetAlpha(0f);
             cover.StartCoroutine(cover.Routine(sceneName));
         }
 
@@ -128,6 +134,16 @@ namespace ShadowTan.Narrative
         private IEnumerator Routine(string sceneName)
         {
             float started = Time.unscaledTime;
+            if (fadeInSeconds > 0f)
+            {
+                for (float t = 0; t < fadeInSeconds; t += Time.unscaledDeltaTime)
+                {
+                    SetAlpha(Mathf.SmoothStep(0, 1, t / fadeInSeconds));
+                    yield return null;
+                }
+                SetAlpha(1f);
+                fadeInSeconds = 0f;
+            }
 
             // Сначала дать заливке отрисоваться: старт асинхронной загрузки может подвесить кадр,
             // и без этого экран застывает на старой сцене до появления заливки.
@@ -155,6 +171,12 @@ namespace ShadowTan.Narrative
                 while (Time.unscaledTime - started < config.minSeconds) yield return null;
             }
 
+            if (beforeReveal != null)
+            {
+                var preparation = beforeReveal;
+                beforeReveal = null;
+                yield return preparation;
+            }
             dotVisible = false;
             dotHiddenAt = Time.unscaledTime;
             UpdateDot();

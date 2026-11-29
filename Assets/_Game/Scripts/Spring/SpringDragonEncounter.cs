@@ -317,6 +317,18 @@ namespace TanShadow.Spring
             yield return null;
         }
 
+        // Save restoration is not a new victory: no effects, counters or transition events.
+        public void RestoreDefeatedState()
+        {
+            defeated = true;
+            awareness = feedback = cinematicFocus = 0f;
+            strikes = RequiredStrikes;
+            if (pearl != null) pearl.gameObject.SetActive(false);
+            if (dragon != null) dragon.gameObject.SetActive(false);
+            var world = FindAnyObjectByType<DeadWorld>();
+            if (world != null) world.ApplyDead();
+        }
+
         void PausePlayerInput()
         {
             guardianInputWasEnabled = guardian.InputEnabled;

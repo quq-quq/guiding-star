@@ -1,0 +1,52 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0d140e929c4144052ac2b239529919ea, type: 3}
+  m_Name: MenuBackdrop
+  m_EditorClassIdentifier: ShadowTan.UI::ShadowTan.UI.MenuBackdropConfig
+  cameraPosition: {x: 0, y: 0.4, z: -17}
+  cameraTarget: {x: 0, y: 0, z: 0}
+  fieldOfView: 43
+  farClip: 160
+  orbitSeconds: 420
+  background: {r: 0.008, g: 0.014, b: 0.031, a: 1}
+  sphereCenter: {x: 4.1, y: 0, z: 3}
+  sphereRadius: 4.2
+  ringThickness: 0.035
+  ringSegments: 192
+  tubeSegments: 6
+  ringAngles:
+  - {x: 0, y: 0, z: 18}
+  - {x: 68, y: 16, z: -28}
+  - {x: 12, y: 72, z: 14}
+  - {x: 38, y: -32, z: 72}
+  bronze: {r: 0.52, g: 0.4, b: 0.23, a: 1}
+  starlight: {r: 0.62, g: 0.65, b: 0.73, a: 1}
+  poleLight: {r: 0.8, g: 0.69, b: 0.45, a: 1}
+  poleSize: 0.075
+  ticks: 72
+  tickLength: 0.1
+  tickWidth: 0.008
+  randomSeed: 42
+  starCount: 650
+  starBounds: {x: 40, y: 28, z: 40}
+  starCenter: {x: 0, y: 0, z: 0}
+  starSize: {x: 0.009, y: 0.036}
+  exposure: 0
+  vignetteIntensity: 0.35
+  bloomIntensity: 0.15
+  nearFocusStart: 1
+  nearFocusEnd: 7
+  farFocusStart: 27
+  farFocusEnd: 85
+  lightColor: {r: 0.75, g: 0.8, b: 1, a: 1}
+  lightIntensity: 0.5
+  lightRotation: {x: 35, y: -25, z: 0}

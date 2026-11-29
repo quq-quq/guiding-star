@@ -168,7 +168,8 @@ namespace ShadowTan.UI
             AudioListener.pause = false;
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
-            LoadingCover.LoadScene(config.mainMenuScene, LoadingCover.Kind.Yin, config.loadingConfig);
+            if (ShadowTan.Core.Services.Services.TryGet<ShadowTan.Core.Contracts.IGameFlowService>(out var flow)) flow.ReturnToMenu();
+            else LoadingCover.LoadScene(config.mainMenuScene, LoadingCover.Kind.Yin, config.loadingConfig);
         }
 
         private void Restore()

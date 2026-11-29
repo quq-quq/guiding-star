@@ -1,0 +1,36 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:VisualElement name="menu-root" class="menu-root">
+        <ui:VisualElement name="menu-column" class="menu-column">
+            <ui:VisualElement name="logo" class="logo" picking-mode="Ignore" />
+            <ui:Label name="ui.main.caption" class="caption" />
+            <ui:VisualElement name="divider" class="divider" />
+            <ui:Button name="ui.main.continue" />
+            <ui:Button name="ui.main.new_game" />
+            <ui:Button name="ui.main.settings" />
+            <ui:Button name="ui.main.quit" />
+        </ui:VisualElement>
+        <ui:VisualElement name="footer" class="footer"><ui:Label name="ui.main.footer" /></ui:VisualElement>
+        <ui:VisualElement name="settings-panel" class="settings-overlay">
+            <ui:VisualElement name="settings-card" class="settings-card">
+                <ui:Label name="settings-title" />
+                <ui:VisualElement name="settings-tabs" class="settings-tabs" />
+                <ui:ScrollView name="settings-content" class="settings-content" />
+                <ui:Label name="settings-status" class="preview-text" />
+                <ui:VisualElement class="settings-footer">
+                    <ui:Button name="ui.settings.reset" />
+                    <ui:Button name="ui.common.back" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+        <ui:VisualElement name="confirm-modal" class="modal">
+            <ui:VisualElement class="modal-card">
+                <ui:Label name="confirm-title" />
+                <ui:Label name="confirm-body" class="preview-text" />
+                <ui:VisualElement class="settings-footer">
+                    <ui:Button name="confirm-yes" />
+                    <ui:Button name="confirm-no" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>
