@@ -173,6 +173,29 @@ void GetSurfaceAndBuiltinData(inout FragInputs input, float3 V, inout PositionIn
         float3 normalOS = SAMPLE_TEXTURE2D(_TerrainNormalmapTexture, sampler_TerrainNormalmapTexture, terrainNormalMapUV).rgb * 2 - 1;
         float3 normalWS = mul((float3x3)GetObjectToWorldMatrix(), normalOS);
     #endif
+    // The imported height field has visible short steps under grazing light.
+    // Use a wider height derivative only on the dressed caldera slope.
+#if defined(UNITY_INSTANCING_ENABLED)
+    float3 rimWorld = GetAbsolutePositionWS(input.positionRWS);
+    float smoothRim = _RimMossStrength * smoothstep(94.0, 113.0, length(rimWorld.xz - _SandRim.xy));
+    UNITY_BRANCH if (smoothRim > .001)
+    {
+        float2 lastSample = rcp(_TerrainHeightmapRecipSize.zw);
+        int2 at = int2(round(input.texCoord0.xy * lastSample));
+        int2 range = max(int2(round(.64 / _TerrainHeightmapScale.xz)), int2(2, 2));
+        int2 lo = max(at - range, int2(0, 0));
+        int2 hi = min(at + range, int2(lastSample));
+        float west = UnpackHeightmap(_TerrainHeightmapTexture.Load(int3(lo.x, at.y, 0)));
+        float east = UnpackHeightmap(_TerrainHeightmapTexture.Load(int3(hi.x, at.y, 0)));
+        float south = UnpackHeightmap(_TerrainHeightmapTexture.Load(int3(at.x, lo.y, 0)));
+        float north = UnpackHeightmap(_TerrainHeightmapTexture.Load(int3(at.x, hi.y, 0)));
+        float2 meters = max(float2(hi - lo) * _TerrainHeightmapScale.xz, .01);
+        float2 rise = float2(east - west, north - south) * _TerrainHeightmapScale.y / meters;
+        float3 normalOSWide = normalize(float3(-rise.x, 1.0, -rise.y));
+        float3 normalWSWide = normalize(mul((float3x3)GetObjectToWorldMatrix(), normalOSWide));
+        normalWS = normalize(lerp(normalWS, normalWSWide, saturate(smoothRim)));
+    }
+#endif
     float4 tangentWS = ConstructTerrainTangent(normalWS, GetObjectToWorldMatrix()._13_23_33);
     input.tangentToWorld = BuildTangentToWorld(tangentWS, normalWS);
     surfaceData.normalWS = normalWS;

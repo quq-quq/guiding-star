@@ -2,6 +2,8 @@
 #ifndef SUMMER_CALDERA_SURFACES_INCLUDED
 #define SUMMER_CALDERA_SURFACES_INCLUDED
 
+TEXTURE2D(_RimMossMap);
+SAMPLER(sampler_RimMossMap);
 TEXTURE2D(_FloorColorMap);
 SAMPLER(sampler_FloorColorMap);
 TEXTURE2D(_FloorNormalMap);
@@ -138,6 +140,37 @@ void SummerSampleCliff(float3 p, float3 dx, float3 dy, float3 n, float3 view, fl
                -weights.z * float3(c.x,c.y,0) / max(c.z, .30);
 }
 
+float3 SummerMossTile(float2 uv, float2 cell, float2 dx, float2 dy)
+{
+    float3 seed = QinglongTileHash(cell + 17.12);
+    float sine, cosine;
+    sincos(seed.z * TWO_PI, sine, cosine);
+    float2x2 rotation = float2x2(cosine, -sine, sine, cosine);
+    float scale = lerp(.76, 1.24, seed.y);
+    float2 coord = mul(rotation, uv - cell) * scale + seed.xy;
+#if defined(SHADER_STAGE_RAY_TRACING)
+    return SAMPLE_TEXTURE2D_LOD(_RimMossMap, sampler_RimMossMap, coord, 0).rgb;
+#else
+    return SAMPLE_TEXTURE2D_GRAD(_RimMossMap, sampler_RimMossMap, coord,
+        mul(rotation, dx) * scale, mul(rotation, dy) * scale).rgb;
+#endif
+}
+
+float3 SummerSampleMoss(float2 uv, float2 dx, float2 dy)
+{
+    float2 warp = (QinglongGroundNoise(uv * .39).xy - .5) * .53;
+    float2 grid = mul(float2x2(1., -.57735027, 0., 1.15470054), uv * .73) + warp;
+    float2 cell = floor(grid);
+    float2 f = frac(grid);
+    float w = 1.0 - f.x - f.y;
+    float3 weights = w < 0 ? float3(1.-f.y,1.-f.x,-w) : float3(f.x,f.y,w);
+    weights = weights * weights;
+    weights /= dot(weights, float3(1.,1.,1.));
+    return weights.x * SummerMossTile(uv, cell + float2(1,0), dx, dy)
+         + weights.y * SummerMossTile(uv, cell + float2(0,1), dx, dy)
+         + weights.z * SummerMossTile(uv, cell + (w < 0 ? 1. : 0.), dx, dy);
+}
+
 void SummerApplyCaldera(FragInputs input, float3 view, inout SurfaceData surface,
     inout float3 normalTS, inout float blend)
 {
@@ -151,6 +184,13 @@ void SummerApplyCaldera(FragInputs input, float3 view, inout SurfaceData surface
         float edgeNoise = (QinglongGroundNoise(world.xz * .47).z - .5) * .48;
         float floorWeight = smoothstep(56.0, 65.0, radius) * (1.0 - smoothstep(114.0, 124.0, radius))
             * (1.0 - smoothstep(.31, 1.32, world.y + edgeNoise)) * smoothstep(.86, .967, normal.y);
+        if (_RimMossStrength > .001)
+        {
+            float feather = (QinglongGroundNoise(world.xz * .15).y - .5) * 6.0;
+            float reach = 1.0 - smoothstep(108., 136., radius + feather);
+            float heightFade = 1.0 - smoothstep(.25, 5.5, world.y);
+            floorWeight = smoothstep(56.,65.,radius) * reach * heightFade;
+        }
         floorWeight *= (1.0 - cliff) * (1.0 - blend);
 
         float2 floorUV = world.xz * _FloorColorMap_ST.xy + _FloorColorMap_ST.zw;
@@ -187,6 +227,32 @@ void SummerApplyCaldera(FragInputs input, float3 view, inout SurfaceData surface
             surface.metallic = lerp(surface.metallic, 0.0, cliff);
             gradient = gradient * (1.0 - cliff) + slope * cliff;
             added = added * (1.0 - cliff) + cliff;
+        }
+        // World-space masks fade across terrain tile seams and follow the broad shoulders.
+        float2 mossUV = world.xz * .51;
+#if defined(SHADER_STAGE_RAY_TRACING)
+        float2 mossDx = 0.0, mossDy = 0.0;
+#else
+        float2 mossDx = ddx(mossUV), mossDy = ddy(mossUV);
+#endif
+        UNITY_BRANCH if (_RimMossStrength > .001 && radius > 131.0 && world.y > 9.0)
+        {
+            float broad = QinglongGroundNoise(world.xz * .061).x;
+            float scatter = QinglongGroundNoise(world.xz * .35).z;
+            float edge = .71 * broad + .29 * scatter;
+            float patches = smoothstep(.25, .64, edge);
+            float heightFade = smoothstep(9.0, 27.0, world.y + (broad-.5)*10.0)
+                * smoothstep(131.0, 148.0, radius);
+            float shelter = lerp(.36, 1.0, smoothstep(.66, .95, normal.y));
+            float cover = saturate(heightFade * patches * shelter * _RimMossStrength);
+            UNITY_BRANCH if (cover > .001)
+            {
+                float3 moss = SummerSampleMoss(mossUV, mossDx, mossDy);
+                moss *= float3(.94, 1.09, .76);
+                surface.baseColor = lerp(surface.baseColor, moss, cover);
+                surface.perceptualSmoothness = lerp(surface.perceptualSmoothness, .20, cover);
+                surface.metallic *= 1.0 - cover;
+            }
         }
         if (added > .0001)
         {

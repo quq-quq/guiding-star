@@ -12,7 +12,7 @@ float4 _SandColorMap_ST;
 float4 _SandTint;
 float4 _SandRim;
 float4 _SandRimHeights;
-float _SandNormalScale;
+float _SandNormalScale, _RimMossStrength;
 
 // The three shared corners, rotations, offsets and matching map derivatives
 // are adapted from the project's QinglongSurface ground shader.
@@ -76,8 +76,17 @@ float SummerApplyRimSand(FragInputs input, inout SurfaceData surface, inout floa
     sandNormal = 0.0;
     const float3 world = GetAbsolutePositionWS(input.positionRWS);
     const float radial = length(world.xz - _SandRim.xy);
-    const float transition = smoothstep(_SandRim.z, _SandRim.w, radial)
+    float transition = smoothstep(_SandRim.z, _SandRim.w, radial)
         * smoothstep(_SandRimHeights.x, _SandRimHeights.y, world.y);
+    if (_RimMossStrength > .001)
+    {
+        float breakup = QinglongGroundNoise(world.xz * .12).z - .5;
+        float2 fromCenter = world.xz - _SandRim.xy;
+        float toe = smoothstep(94., 124., length(fromCenter) + breakup * 9.);
+        float onRise = smoothstep(-.2, 6.6, world.y + breakup * 2.2);
+        transition = toe * lerp(.32, 1., onRise);
+        transition = lerp(transition, 1., smoothstep(4., 11., world.y) * smoothstep(96., 116., radial));
+    }
     const float2 uv = world.xz * _SandColorMap_ST.xy + _SandColorMap_ST.zw;
     #if defined(SHADER_STAGE_RAY_TRACING)
         const float2 dx = 0.0;

@@ -47,6 +47,7 @@ namespace TanShadow.Summer
         MaterialPropertyBlock block;
         ZhuqueFireburst recoveryBurst;
         ParticleSystem fallAshWave;
+        ZhuqueFallVolume fallVolume;
         static readonly int ColorId = Shader.PropertyToID("_Color");
 
         void Awake()
@@ -55,7 +56,21 @@ namespace TanShadow.Summer
             if (settings != null)
             {
                 if (settings.recoveryBurst != null) recoveryBurst = Instantiate(settings.recoveryBurst, transform);
-                if (settings.fallAshWavePrefab != null) fallAshWave = Instantiate(settings.fallAshWavePrefab, transform);
+                if (settings.fallVolumeDensity != null && settings.fallVolumeShader != null
+                    && SystemInfo.supports3DTextures && SystemInfo.SupportsTextureFormat(TextureFormat.R8)
+                    && settings.fallVolumeShader.isSupported)
+                {
+                    try
+                    {
+                        fallVolume = new ZhuqueFallVolume(settings.fallVolumeDensity, settings.fallVolumeShader, transform);
+                    }
+                    catch (System.IO.IOException exception)
+                    {
+                        Debug.LogException(exception, this);
+                    }
+                }
+                if (fallVolume == null && settings.fallAshWavePrefab != null)
+                    fallAshWave = Instantiate(settings.fallAshWavePrefab, transform);
                 if (heroVfx != null) ConfigureAshFlipbook(heroVfx.rollDust, settings.rollAshMaterial, 0.22f, 0.31f);
                 ConfigureAshFlipbook(fallDust, settings.fallAshMaterial, 0.30f, 0.42f);
             }
@@ -75,8 +90,11 @@ namespace TanShadow.Summer
             encounter.EncounterReset += OnStopAll;
         }
 
+        void OnDestroy() => fallVolume?.Dispose();
+
         void OnDisable()
         {
+            fallVolume?.Stop();
             if (recoveryBurst != null) recoveryBurst.Clear();
             if (fallAshWave != null) fallAshWave.Stop(false, ParticleSystemStopBehavior.StopEmittingAndClear);
             if (encounter == null) return;
@@ -92,6 +110,7 @@ namespace TanShadow.Summer
         // Смерть, победа, перезапуск: оверлей и тень гаснут в тот же кадр, до чёрного или белого экрана.
         void OnStopAll()
         {
+            fallVolume?.Stop();
             wind = 0f;
             shadow = 0f;
             if (windCanvas != null) windCanvas.enabled = false;
@@ -135,6 +154,7 @@ namespace TanShadow.Summer
 
         void OnIgnited(Vector3 center)
         {
+            fallVolume?.Ignite(center);
             if (recoveryBurst != null)
             {
                 recoveryBurst.Emit(encounter.bird, center);
@@ -183,7 +203,7 @@ namespace TanShadow.Summer
 
         void OnFell(Vector3 at)
         {
-            if (fallDust == null || settings == null) return;
+            if (settings == null) return;
             Vector3 normal = Vector3.up;
             if (Physics.Raycast(at + Vector3.up * 2f, Vector3.down, out var hit, 5f, ~0, QueryTriggerInteraction.Ignore)
                 && !hit.transform.IsChildOf(encounter.bird.transform))
@@ -191,6 +211,17 @@ namespace TanShadow.Summer
                 at = hit.point;
                 normal = hit.normal;
             }
+            if (fallVolume != null)
+            {
+                if (fallDust != null) fallDust.Stop(false, ParticleSystemStopBehavior.StopEmittingAndClear);
+                var tuning = encounter.tuning;
+                float peak = tuning.recoveryIgnition != null ? tuning.recoveryIgnition.peak : ZhuqueEncounter.IgniteAt;
+                float timeToFire = tuning.lieTime + tuning.regenerateTime * peak;
+                fallVolume.Play(at, settings.fallVolumeSize, Mathf.Max(5.4f, timeToFire * 1.95f));
+                return;
+            }
+
+            if (fallDust == null) return;
             if (fallAshWave != null)
             {
                 fallAshWave.Stop(false, ParticleSystemStopBehavior.StopEmittingAndClear);
@@ -217,6 +248,7 @@ namespace TanShadow.Summer
 
         void LateUpdate()
         {
+            fallVolume?.Tick(Time.deltaTime);
             if (encounter == null || settings == null || encounter.bird == null) return;
             float dt = Time.deltaTime;
             Vector3 birdPosition = encounter.bird.transform.position;

@@ -49,6 +49,9 @@ namespace TanShadow.Summer
         public Vector2 igniteSize = new Vector2(0.9f, 1.8f);
 
         [Header("SU-07 Пыль при падении птицы")]
+        public TextAsset fallVolumeDensity;
+        public Shader fallVolumeShader;
+        public Vector3 fallVolumeSize = new Vector3(42f, 7.875f, 42f);
         public Material fallAshMaterial;
         public ParticleSystem fallAshWavePrefab;
         [Tooltip("Частиц (инструкция: 15–25)")]

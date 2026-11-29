@@ -12,8 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2749464b51af550479f70a6a6a40d8db, type: 3}
   m_Name: HeroVfxSettings
   m_EditorClassIdentifier: Assembly-CSharp::TanShadow.Player.HeroVfxSettings
-  trailTime: 0.14
-  trailWidth: 0.16
+  trailTime: 0.075
+  trailWidth: 0.065
   trailMinVertexDistance: 0.04
   trailNits: 900
   reboundTime: 0.12

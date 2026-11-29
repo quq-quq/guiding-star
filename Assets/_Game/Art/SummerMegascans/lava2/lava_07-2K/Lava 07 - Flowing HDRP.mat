@@ -80,7 +80,7 @@ Material:
     - _IncludeIndirectLighting: 1
     - _LavaPulse: 0.29
     - _LavaRipple: 0.032
-    - _LavaVelocity: 0.24
+    - _LavaVelocity: 0.085
     - _OpaqueCullMode: 2
     - _SrcBlend: 1
     - _StencilRef: 0

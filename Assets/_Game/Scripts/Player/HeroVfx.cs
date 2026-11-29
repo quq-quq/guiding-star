@@ -61,7 +61,16 @@ namespace TanShadow.Player
             }
             block = new MaterialPropertyBlock();
             lastPosition = transform.position;
-            if (trail != null) { trail.emitting = false; trail.Clear(); }
+            if (trail != null)
+            {
+                if (settings != null)
+                {
+                    trail.time = settings.trailTime;
+                    trail.widthMultiplier = settings.trailWidth;
+                }
+                trail.emitting = false;
+                trail.Clear();
+            }
             BuildPrints();
         }
 

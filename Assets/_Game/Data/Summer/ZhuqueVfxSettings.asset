@@ -31,6 +31,9 @@ MonoBehaviour:
   igniteSpeed: {x: 3, y: 8}
   igniteLifetime: {x: 0.3, y: 0.6}
   igniteSize: {x: 0.9, y: 1.8}
+  fallVolumeDensity: {fileID: 4900000, guid: efa8e896439a5ed4397193d8d3f1e6c5, type: 3}
+  fallVolumeShader: {fileID: 4800000, guid: ac1e11eed52753e48adf60522db012c3, type: 3}
+  fallVolumeSize: {x: 42, y: 7.875, z: 42}
   fallAshMaterial: {fileID: 2100000, guid: 9ede0caf0913a1d4ba4a25f7bddbe1cf, type: 2}
   fallAshWavePrefab: {fileID: 2119108018502669281, guid: 6a1713ad36dc3a041a02093e969f6bf3, type: 3}
   fallDustCount: {x: 34, y: 40}

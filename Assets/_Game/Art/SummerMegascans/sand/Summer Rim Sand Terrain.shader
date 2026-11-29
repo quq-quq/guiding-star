@@ -25,6 +25,8 @@ Shader "Tan Shadow/Summer Rim Sand Terrain"
 
 
         [Header(Summer Caldera)]
+        _RimMossMap("Caldera moss", 2D) = "white" {}
+        _RimMossStrength("Caldera moss coverage", Range(0, 1)) = 0
         [ToggleUI] _CalderaSurfaces("Enable arena sand and volcano rock", Float) = 0
         _FloorColorMap("Rocky sand color", 2D) = "white" {}
         [Normal][NoScaleOffset] _FloorNormalMap("Rocky sand normals", 2D) = "bump" {}
