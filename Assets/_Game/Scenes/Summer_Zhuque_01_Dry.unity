@@ -77060,6 +77060,55 @@ MonoBehaviour:
   m_Offset: {x: 0, y: 0, z: 0}
   m_Size: {x: 6.4369483, y: 5.934663, z: 0.42868775}
   m_FadeFactor: 1
+--- !u!1 &881634462
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 881634464}
+  - component: {fileID: 881634463}
+  m_Layer: 0
+  m_Name: Hell haze (orange fog)
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &881634463
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 881634462}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 172515602e62fb746b5d573b38a5fe58, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.RenderPipelines.Core.Runtime::UnityEngine.Rendering.Volume
+  m_IsGlobal: 1
+  priority: 50
+  blendDistance: 0
+  weight: 1
+  sharedProfile: {fileID: 11400000, guid: 86d0375e85bbf4b1d8cd8d6a3e42ff47, type: 2}
+--- !u!4 &881634464
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 881634462}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1001 &883388426
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -176605,6 +176654,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9cd08175467745545bfe2353569c782c, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TanShadow.Seasons.GuardianHeroBridge
+  orbitCamera: {fileID: 0}
+  footsteps: {fileID: 0}
+  countSlashesAtContact: 0
 --- !u!114 &2142286447
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -176619,6 +176671,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::TanShadow.MotionMatchingLab.MotionLabGuardian
   leftSlashContact: 0.46
   rightSlashContact: 0.4
+  slashPlaybackSpeed: 1
   visual: {fileID: 1440145356}
   visualOffset: {fileID: 1110293689}
   visualRoot: {fileID: 1481145812}
@@ -176636,6 +176689,8 @@ MonoBehaviour:
   - {fileID: 6821580503509859127, guid: 012d82efe12b7dc459fcf0c7276acc96, type: 3}
   - {fileID: -623603649343465320, guid: 949c2efff5bf65c408877a7c41a73950, type: 3}
   enableBarAction: 0
+  directionalDive: 0
+  diveWindupSpeed: 1
   movementCamera: {fileID: 1015515563}
   jump:
     samples:
@@ -176846,7 +176901,6 @@ MonoBehaviour:
     - {x: 0, y: -0.00000008195639, z: -0.2801442}
     duration: 1.3000001
   locomotion: {fileID: 11400000, guid: 880d01543997d394eb8a50d1015b008f, type: 2}
-  actionSettings: {fileID: 0}
 --- !u!143 &2142286448
 CharacterController:
   m_ObjectHideFlags: 0
@@ -176984,3 +177038,4 @@ SceneRoots:
   - {fileID: 2142286449}
   - {fileID: 243016240}
   - {fileID: 1447957506}
+  - {fileID: 881634464}
