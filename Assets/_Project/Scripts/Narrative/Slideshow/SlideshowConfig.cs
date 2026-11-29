@@ -16,6 +16,14 @@ namespace ShadowTan.Narrative
         [Tooltip("Доля стороны картинки, на которой она плавно уходит в чёрный.")]
         [Tbd, Range(0f, 0.5f)] public float edgeFade = 0.12f;
 
+        [Header("Плавное приближение картинки")]
+        [Tooltip("Начальная скорость приближения (доля размера в секунду), как в AKI-maraphon. Дальше она плавно затухает у предела.")]
+        [Tbd, Min(0f)] public float zoomPerSecond = 0.008f;
+        [Tooltip("Предел увеличения: 0.06 — картинка вырастет не больше чем на 6%. 0 — без движения.")]
+        [Tbd, Range(0f, 0.3f)] public float maxZoom = 0.06f;
+        [Tooltip("Предел смещения в долях размера картинки. Направление своё у каждого слайда.")]
+        [Tbd, Range(0f, 0.1f)] public float maxShift = 0.02f;
+
         [Header("Слайд без дорожки (заглушка)")]
         [Tbd, Min(0f)] public float silentSlideSeconds = 2f;
 
