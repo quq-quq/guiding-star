@@ -72,7 +72,7 @@ namespace TanShadow.Spring
             if (ScriptedMotionDone)
             {
                 // Держим последнюю позу и после броска: иначе позвоночник забирает Animator, и хвост прыгает.
-                Pose();
+                PoseBody();
                 return;
             }
             scriptedTime = Mathf.Min(scriptedTime + dt, scriptedDuration);
@@ -83,7 +83,7 @@ namespace TanShadow.Spring
             Vector3 tangent = TrackTangent(headU);
             var up = Quaternion.AngleAxis(roll, tangent) * Vector3.up;
             hist.Add(new Hist { u = headU, phase = phase, amp = scriptedMotion == ScriptedMotion.Fall ? .12f * (1f - t) : .3f, up = up });
-            Pose();
+            PoseBody();
             if (jaw && scriptedMotion == ScriptedMotion.Lunge)
             {
                 Vector3 hinge = Vector3.Cross(jointUp[0], HeadForward).normalized;
