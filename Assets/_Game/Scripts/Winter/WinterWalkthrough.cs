@@ -18,6 +18,8 @@ namespace TanShadow.Winter
         Fog fog;
         GradientSky sky;
 
+        public event System.Action HeroRespawnedFromFall;
+
         void Start()
         {
             entry = player.transform.position;
@@ -33,6 +35,7 @@ namespace TanShadow.Winter
                 player.enabled = false;
                 player.transform.SetPositionAndRotation(entry, entryRotation);
                 player.enabled = true;
+                HeroRespawnedFromFall?.Invoke();
             }
             Vector3 delta = player.transform.position - shellCenter.position;
             float radius = new Vector2(delta.x / shellRadii.x, delta.z / shellRadii.y).magnitude;
