@@ -173,6 +173,7 @@ LightingData.asset     binary
 
 # Unity TerrainData is serialized binary and must retain its bytes.
 Assets/ZhunqueWideArena/**/TerrainData/*.asset binary !eol
+"Assets/ZhunqueWideArena/Compact425/Dry Rim/*.asset" binary !eol -unity-yaml !linguist-language
 Assets/_Project/Art/Environment/Autumn/Location/Terrain/*.asset binary !eol -unity-yaml !linguist-language
 
 # Preserve the bytes of the baked Unity database.
