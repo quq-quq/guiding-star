@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: ShadowTan.Narrative::ShadowTan.Narrative.SlideshowData
   slideshowId: finale
   slides:
-  - image: {fileID: 21300000, guid: 095d2e96175330842aa0a0ca9b31c7e9, type: 3}
+  - image: {fileID: 21300000, guid: 76d5cf922b587734ca251fb1aca42fad, type: 3}
     lines:
     - voiceOver: {fileID: 8300000, guid: d6101cf7123baae44ba8d7ec7e9c3e33, type: 3}
       captionRu: "\u0424\u0443\u0445, \u044F \u0441\u043F\u0440\u0430\u0432\u0438\u043B\u0430\u0441\u044C."
@@ -22,12 +22,7 @@ MonoBehaviour:
     voiceOver: {fileID: 0}
     captionRu: 
     captionZh: 
-  - image: {fileID: 21300000, guid: e8d0ef535d68e0142a5ed6917cc43130, type: 3}
-    lines: []
-    voiceOver: {fileID: 0}
-    captionRu: 
-    captionZh: 
-  - image: {fileID: 21300000, guid: aebe6adec05667e4086b2436db6f0fa3, type: 3}
+  - image: {fileID: 21300000, guid: eb56c04877883f94f8ebd8e6872d3b8a, type: 3}
     lines:
     - voiceOver: {fileID: 8300000, guid: ce57d4e5c797d3e41a6f30f51fd55758, type: 3}
       captionRu: "\u0425\u0443\u043D\u044C\u0434\u0443\u043D\u044C?.."
@@ -35,12 +30,12 @@ MonoBehaviour:
     voiceOver: {fileID: 0}
     captionRu: 
     captionZh: 
-  - image: {fileID: 21300000, guid: 095d2e96175330842aa0a0ca9b31c7e9, type: 3}
+  - image: {fileID: 21300000, guid: 5bd958d0739811843bfa71a0934ee0f8, type: 3}
     lines: []
     voiceOver: {fileID: 0}
     captionRu: 
     captionZh: 
-  - image: {fileID: 21300000, guid: e8d0ef535d68e0142a5ed6917cc43130, type: 3}
+  - image: {fileID: 21300000, guid: a0253f002a94118459f3b055cd0d3888, type: 3}
     lines: []
     voiceOver: {fileID: 0}
     captionRu: 

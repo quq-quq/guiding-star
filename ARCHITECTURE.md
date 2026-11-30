@@ -2943,16 +2943,16 @@ Heart.приУдареМечом(удар):
 **Цепочка игры (временная, пока нет GameFlow).** Все загрузки между сценами — белый экран; через миг появляется чёрная точка-пульс (`LoadingCover`, §19.2).
 
 ```
-01_MainMenu (заглушка) → «Новая игра»
+00_Prologue (предисловие) → 01_MainMenu → «Новая игра»
   → [голос звезды: Intro] Slideshow_Qinglong
   → Spring_Qinglong → победа → [голос звезды] Space_AfterQinglong (спавн на востоке) → подлёт к МКС
   → Slideshow_Zhuque → Summer_Zhuque_01_Dry → победа → [голос звезды] Space_AfterZhuque (юг) → МКС
-  → Slideshow_Baihu  → Autumn_Baihu         → победа → [голос звезды] Space_AfterBaihu  (запад) → МКС
+  → Slideshow_Baihu  → Autumn_Gameplay      → победа → [голос звезды] Space_AfterBaihu  (запад) → МКС
   → Slideshow_Xuanwu → Winter_new 1         → победа → [голос звезды] Space_AfterXuanwu (север) → МКС
   → Slideshow_Finale → [голос звезды: Finale, ToBeContinued] → 01_MainMenu
 ```
 
-Все эти сцены (14) — в Build Settings, `01_MainMenu` — первой. «Голос звезды» — §19.6. Вертикальный срез выключен: `Resources/VerticalSliceFlow.asset` → `startInSpring = false`, «Новая игра» идёт через Intro.
+Все эти сцены (15) — в Build Settings, `00_Prologue` — первой. Там же осталась старая `Autumn_Baihu`, в неё из цепочки ничего не ведёт. Игровые сцены сезонов для сохранений и «Продолжить» — `Resources/MenuServices.asset` → `seasonScenes` (`Spring_Qinglong`, `Summer_Zhuque_01_Dry`, `Autumn_Gameplay`, `Winter_new 1`). «Голос звезды» — §19.6. Вертикальный срез выключен: `Resources/VerticalSliceFlow.asset` → `startInSpring = false`, «Новая игра» идёт через Intro.
 
 **Переход сезон → космос.**
 - Колосс убит: `SpringDragonEncounter`, `ZhuqueEncounter`, `BaihuEncounter` и `XuanwuEncounter` вызывают `SeasonProgress.MarkDefeated(сезон)`.
@@ -2960,6 +2960,7 @@ Heart.приУдареМечом(удар):
 - Победа сама показывается белым экраном с чёрной точкой, поэтому для игрока это одна белая загрузка.
 - Серый мир и пеший возврат (I-7, I-8) при этом не показываются. Если они нужны, переход надо отложить до выхода из локации.
 - Зима: в цепочке игры теперь `Winter_new 1` (`Slideshow_xuanwu.nextScene`, `SlideshowScenesBuilder`), старая `Winter_Xuanwu` убрана из Build Settings (в неё ничего не ведёт). Победа уводит в `Space_AfterXuanwu`.
+- Осень: в цепочке игры `Autumn_Gameplay` (`Slideshow_baihu.nextScene`, `SlideshowScenesBuilder`), в ней свой `Victory → space` → `Space_AfterBaihu`. Меню `Wire season victories to space` ставит его и в `Autumn_Gameplay` (путь в `SpaceSceneBuilder.SeasonScenes`), и в старую `Autumn_Baihu`.
 - Весна: `Victory → space` в `Spring_Qinglong` уводит в космос сразу после победы, поэтому экран победы весны (`SpringVictoryScreen`, у выхода) в цепочке не показывается.
 - Объекты расставляет меню `Tools/Tan Shadow/Space/Wire season victories to space`.
 
@@ -3677,9 +3678,10 @@ TransitionService.выполнитьПодЗаливкой(профиль, ра�
 | Префаб экрана | `Prefabs/UI/SlideshowScreen.prefab` (uGUI Canvas, временно вместо UI Toolkit) |
 | Данные | `Data/Narrative/Slideshows/Slideshow_<id>.asset`; общие тайминги и цвета — `SlideshowConfig.asset` |
 | Заглушки картинок | `Art/Slides/_Placeholder/S_<id>_<nn>.png` |
-| Картинки кадров | `Art/Slides/<Id>/S_<id>_<YY>.png`, YY — номер кадра внутри слайд-шоу (сейчас есть кадры 01–11 пролога `Qinglong`) |
-| Озвучка | `Audio/Narrative/Voice/{Heroine,Hundun}/X-Y-Z.mp3`: X — номер реплики в кадре, Y — номер кадра в слайд-шоу, Z — номер слайд-шоу (1 qinglong … 5 finale) |
-| Сценарий → ассеты | меню `ShadowTan/Narrative/Fill Slideshows From Voice Script` (`Scripts/Editor/Narrative/SlideshowVoiceScript.cs`): тексты RU/ZH по сценарию озвучки, дорожки по коду, картинки или заглушки. Перезаписывает `slides` всех пяти ассетов; правки текста вносить в этот файл и запускать заново |
+| Картинки слайдов | `Art/Slides/{Qinglong,Zhuque,Baihu,Xuanwu,Finale}/S_<id>_<NN>.{jpg,png}`, NN — номер слайда в слайд-шоу (из архива `Chinaframes`: папка = слайд-шоу, файл = слайд). Импорт: Sprite, без мип-карт, до 2048, сжатие HQ |
+| Слайды ↔ кадры сценария | 14 / 4 / 4 / 4 / 4 слайда. Пролог: кадр 10 «Извлечение звезды» на двух слайдах (10 — «Вытащи её» / «Зачем?», 11 — «Она укажет тебе дорогу…»). Финал: кадр 27 (подход к иллюминатору, без реплик) слит с кадром 28 — на картинке уже пустой иллюминатор. Остальные — один кадр на слайд. Все 35 реплик на месте; озвучки нет только у 1-3-1 |
+| Озвучка | `Audio/Narrative/Voice/{Heroine,Hundun}/X-Y-Z.mp3`: X — номер реплики в кадре сценария, Y — номер кадра сценария в слайд-шоу (не номер слайда), Z — номер слайд-шоу (1 qinglong … 5 finale) |
+| Сценарий → ассеты | меню `ShadowTan/Narrative/Fill Slideshows From Voice Script` (`Scripts/Editor/Narrative/SlideshowVoiceScript.cs`): для каждого слайда — картинка, кадр сценария и реплики (RU/ZH, дорожка по коду). Код X-Y-Z сверяется с кадром, ошибки — в Console. Перезаписывает `slides` всех пяти ассетов; правки вносить в этот файл и запускать заново |
 | Ввод | карта `Slideshow` в `ShadowTanInput`: Next — →/D, Prev — ←/A, Skip — Backspace (удержание), Continue — пробел/ЛКМ (только на последнем слайде). Кнопки A/D кликабельны ЛКМ (`NavHint`, `EventSystem` + `InputSystemUIInputModule` в сцене) |
 
 Правила:

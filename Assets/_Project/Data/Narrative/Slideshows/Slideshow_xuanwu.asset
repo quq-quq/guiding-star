@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: ShadowTan.Narrative::ShadowTan.Narrative.SlideshowData
   slideshowId: xuanwu
   slides:
-  - image: {fileID: 21300000, guid: 2c549acf407079043bc43e1a1c7f8fd1, type: 3}
+  - image: {fileID: 21300000, guid: eb6f8256cbd594c4787afe2fb0c53094, type: 3}
     lines:
     - voiceOver: {fileID: 8300000, guid: 1600761abb3461b4b9d95e6ac3f377ed, type: 3}
       captionRu: "\u042D\u0445\u2026"
@@ -22,7 +22,7 @@ MonoBehaviour:
     voiceOver: {fileID: 0}
     captionRu: 
     captionZh: 
-  - image: {fileID: 21300000, guid: 32d9be2d2c2ab6e4691a51cf9e8e4b03, type: 3}
+  - image: {fileID: 21300000, guid: e093715eaa55c654a96b541e1b63089a, type: 3}
     lines:
     - voiceOver: {fileID: 8300000, guid: b39dc1dcafd686641961af0d89af8cbf, type: 3}
       captionRu: "\u0410 \u043A\u0442\u043E \u0432\u043E\u043E\u0431\u0449\u0435 \u0441\u043E\u0437\u0434\u0430\u043B \u044D\u0442\u043E \u043C\u0435\u0441\u0442\u043E? \u041F\u043E\u0447\u0435\u043C\u0443 \u0442\u0435\u0431\u044F \u0437\u0434\u0435\u0441\u044C \u0437\u0430\u0442\u043E\u0447\u0438\u043B\u0438?"
@@ -39,12 +39,12 @@ MonoBehaviour:
     voiceOver: {fileID: 0}
     captionRu: 
     captionZh: 
-  - image: {fileID: 21300000, guid: dbd83b163af0bc24c9ee7d90d3dcd6b1, type: 3}
+  - image: {fileID: 21300000, guid: 92a8e37c7e18b854e8e32c4c23cee268, type: 3}
     lines: []
     voiceOver: {fileID: 0}
     captionRu: 
     captionZh: 
-  - image: {fileID: 21300000, guid: 2c549acf407079043bc43e1a1c7f8fd1, type: 3}
+  - image: {fileID: 21300000, guid: e6def1f1dd6d6914c94ae7e8d5722028, type: 3}
     lines:
     - voiceOver: {fileID: 8300000, guid: bb259a4052b77724695687a79bc1eebd, type: 3}
       captionRu: "\u0415\u0449\u0451 \u043D\u0435\u043C\u043D\u043E\u0433\u043E\u2026"
