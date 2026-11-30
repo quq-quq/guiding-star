@@ -62,6 +62,7 @@ Shader "Hidden/Tan Shadow/Spring Hue Saturation"
         // (с DLSS/масштабом рендера буфер после постобработки и копия могли бы иметь разный масштаб).
         Pass
         {
+            Name "COPY_CAMERA_COLOR"
             Cull Off
             ZWrite Off
             ZTest Always

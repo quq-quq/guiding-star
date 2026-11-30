@@ -47,5 +47,7 @@ Shader "Hidden/Tan Shadow/Autumn Spring Style"
             }
             ENDHLSL
         }
+
+        UsePass "Hidden/Tan Shadow/Spring Hue Saturation/COPY_CAMERA_COLOR"
     }
 }

@@ -23,7 +23,7 @@ namespace TanShadow.Spring
 
         protected override void Setup(ScriptableRenderContext context, CommandBuffer cmd)
         {
-            if (!hueShader) return;
+            if (!hueShader || !hueShader.isSupported || hueShader.passCount < 2) return;
             material = CoreUtils.CreateEngineMaterial(hueShader);
             // Без динамического масштаба: копия всегда покрывает весь буфер камеры. С DLSS буфер после
             // постобработки полноразмерный, а масштабируемая копия была бы меньше — кадр съезжал в угол.
