@@ -66,7 +66,7 @@ MonoBehaviour:
   birdVolume: 0.3
   birdMinInterval: 14
   birdMaxInterval: 30
-  musicVolume: 0.1
+  musicVolume: 0
   duckAtFullAwareness: 0.7
   ambienceFadeInSeconds: 4
   musicNotes:
@@ -87,14 +87,11 @@ MonoBehaviour:
   timeLabelZh: "\u901A\u5173\u65F6\u95F4"
   promptRu: "\u041D\u0430\u0436\u043C\u0438 A \u0438\u043B\u0438 Enter \u2014 \u0432 \u043C\u0435\u043D\u044E"
   victoryFadeInSeconds: 1.5
-  resultSeconds: 5
   skipLockSeconds: 1.5
-  creditsSpeed: 70
   autoReturnSeconds: 12
-  credits: "ShadowTan\n\n\u0426\u0438\u043D\u043B\u0443\u043D \xB7 \u0432\u0435\u0441\u043D\u0430\n\n\u0418\u0433\u0440\u0430 \u0434\u043B\u044F \u0434\u0436\u0435\u043C\u0430 \u0437\u0430 48 \u0447\u0430\u0441\u043E\u0432\n\n\u0410\u0432\u0442\u043E\u0440\u044B \u2014 [Tbd] \u0432\u043F\u0438\u0448\u0438 \u043A\u043E\u043C\u0430\u043D\u0434\u0443\n\n\u0421\u043F\u0430\u0441\u0438\u0431\u043E \u0437\u0430 \u0438\u0433\u0440\u0443"
   titleFontSize: 96
   bodyFontSize: 40
-  creditsFontSize: 34
+  promptFontSize: 32
   fonts: {fileID: 11400000, guid: bc1bd53ee0dbb554a8bc48c107b655b7, type: 2}
   loadingCover: {fileID: 11400000, guid: 864ed0203166ab9458aaf3b55b25a216, type: 2}
   mainMenuScene: 01_MainMenu

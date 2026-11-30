@@ -615679,6 +615679,7 @@ GameObject:
   - component: {fileID: 1354596881}
   - component: {fileID: 1354596883}
   - component: {fileID: 1354596882}
+  - component: {fileID: 1354596884}
   m_Layer: 0
   m_Name: Idle
   m_TagString: Untagged
@@ -615741,6 +615742,27 @@ Animator:
   m_AllowConstantClipSamplingOptimization: 1
   m_KeepAnimatorStateOnDisable: 0
   m_WriteDefaultValuesOnDisable: 0
+--- !u!114 &1354596884
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1354596880}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 87e59dcf56304884582e3ffc56c11596, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TanShadow.Audio.FootstepAudio
+  clips:
+  - {fileID: 8300000, guid: 5ae81c61da1ba1149ad23feebd387994, type: 3}
+  volume: 0.7
+  pitch: {x: 0.94, y: 1.06}
+  gainDb: {x: -2, y: 0}
+  maxSeconds: 0.45
+  fadeSeconds: 0.08
+  minInterval: 0.16
+  spatialBlend: 0.4
 --- !u!1001 &1354613178
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -712877,6 +712899,55 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1577256844}
   m_Mesh: {fileID: 4300000, guid: 8a910e61f930d41a2acd798d6276ba82, type: 2}
+--- !u!1 &1577314397
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1577314399}
+  - component: {fileID: 1577314398}
+  m_Layer: 0
+  m_Name: Game Audio
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1577314398
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1577314397}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cc26cdc1607386240bb766c2abc54dea, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TanShadow.Audio.SceneSoundtrack
+  music: {fileID: 8300000, guid: d24bedeccd69e7b43a0733bfce41c9db, type: 3}
+  ambience: {fileID: 0}
+  musicVolume: 1
+  ambienceVolume: 0.8
+  fadeInSeconds: 2.5
+--- !u!4 &1577314399
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1577314397}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1001 &1577653994
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -980854,3 +980925,4 @@ SceneRoots:
   - {fileID: 503984318}
   - {fileID: 1670393527}
   - {fileID: 452842733}
+  - {fileID: 1577314399}

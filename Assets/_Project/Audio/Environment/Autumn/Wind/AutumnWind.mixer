@@ -7,7 +7,7 @@ AudioMixerController:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_Name: AutumnWind
-  m_OutputGroup: {fileID: 0}
+  m_OutputGroup: {fileID: -5258302182511475951, guid: 900df57a562bb4a058394f8759d16094, type: 2}
   m_MasterGroup: {fileID: 24300002}
   m_Snapshots:
   - {fileID: 24500006}
