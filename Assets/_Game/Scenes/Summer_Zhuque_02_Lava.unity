@@ -35347,6 +35347,66 @@ Light:
   m_LightUnit: 0
   m_LuxAtDistance: 1
   m_EnableSpotReflector: 1
+--- !u!1 &691773798
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 691773801}
+  - component: {fileID: 691773800}
+  - component: {fileID: 691773799}
+  m_Layer: 0
+  m_Name: Weak Point - Phoenix Tail Tip
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &691773799
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 691773798}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 45b9e50e5a19cba4993e74e676679df0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TanShadow.GuidingStar.WeakPoint
+  priority: 0
+  localOffset: {x: 0, y: 0, z: 0}
+--- !u!114 &691773800
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 691773798}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 407a1bb5d2e622949b78004f84851b25, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TanShadow.Summer.ZhuqueTailFocus
+  bird: {fileID: 816830530}
+--- !u!4 &691773801
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 691773798}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1001 &696087555
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -80033,6 +80093,90 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 3937735010312135388, guid: 3764f2a143c385340b9028c6b1c1153a, type: 3}
   m_PrefabInstance: {fileID: 2080190867}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &1625699897
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1625699900}
+  - component: {fileID: 1625699899}
+  - component: {fileID: 1625699898}
+  m_Layer: 0
+  m_Name: Guiding Star
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1625699898
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1625699897}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 26d6499a6bd256e47b859377446493a1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.RenderPipelines.HighDefinition.Runtime::UnityEngine.Rendering.HighDefinition.CustomPassVolume
+  m_IsGlobal: 1
+  fadeRadius: 0
+  priority: 100
+  customPasses:
+  - rid: 8872894589300375643
+  injectionPoint: 3
+  m_TargetCamera: {fileID: 0}
+  useTargetCamera: 0
+  references:
+    version: 2
+    RefIds:
+    - rid: 8872894589300375643
+      type: {class: GuidingStarPass, ns: TanShadow.GuidingStar, asm: Assembly-CSharp}
+      data:
+        m_Name: Guiding star
+        enabled: 1
+        targetColorBuffer: 0
+        targetDepthBuffer: 0
+        clearFlags: 0
+        passFoldout: 0
+        m_Version: 0
+--- !u!114 &1625699899
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1625699897}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2b33c34de9452e54c801e357a6650bcb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TanShadow.GuidingStar.GuidingStar
+  config: {fileID: 11400000, guid: d22bdaa9119d7804382b5a9c1e73879a, type: 2}
+  guardian: {fileID: 0}
+  hero: {fileID: 1826855658}
+  leftPalm: {fileID: 1694208251}
+  head: {fileID: 1694208250}
+  gameplayCamera: {fileID: 0}
+--- !u!4 &1625699900
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1625699897}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1651442666
 GameObject:
   m_ObjectHideFlags: 0
@@ -80620,6 +80764,16 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1693650720}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!4 &1694208250 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 7327747079703000813, guid: 8765710de92cdd44591759f10e388bb4, type: 3}
+  m_PrefabInstance: {fileID: 1826855657}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &1694208251 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 814928904683322034, guid: 8765710de92cdd44591759f10e388bb4, type: 3}
+  m_PrefabInstance: {fileID: 1826855657}
+  m_PrefabAsset: {fileID: 0}
 --- !u!4 &1700004440 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 6961623471307604727, guid: 217a115045f4572408d92d7437a3d0e3, type: 3}
@@ -88925,6 +89079,8 @@ MonoBehaviour:
   controller: {fileID: 0}
   attacks: {fileID: 0}
   trail: {fileID: 956459815}
+  trailSizeScale: 1
+  useWorldScaleForTrail: 0
   rebound: {fileID: 496707526}
   rollDust: {fileID: 874979393}
   emitStepAsh: 0
@@ -108709,3 +108865,5 @@ SceneRoots:
   - {fileID: 532606918}
   - {fileID: 272500312}
   - {fileID: 268956669}
+  - {fileID: 691773801}
+  - {fileID: 1625699900}

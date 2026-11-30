@@ -195369,6 +195369,90 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 5114763555131258346, guid: 44a6819cfb259cd44bdce5bd08ccb732, type: 3}
   m_PrefabInstance: {fileID: 1053193536}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &452842730
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 452842733}
+  - component: {fileID: 452842732}
+  - component: {fileID: 452842731}
+  m_Layer: 0
+  m_Name: Guiding Star
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &452842731
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 452842730}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 26d6499a6bd256e47b859377446493a1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.RenderPipelines.HighDefinition.Runtime::UnityEngine.Rendering.HighDefinition.CustomPassVolume
+  m_IsGlobal: 1
+  fadeRadius: 0
+  priority: 100
+  customPasses:
+  - rid: 8872894589300375641
+  injectionPoint: 3
+  m_TargetCamera: {fileID: 0}
+  useTargetCamera: 0
+  references:
+    version: 2
+    RefIds:
+    - rid: 8872894589300375641
+      type: {class: GuidingStarPass, ns: TanShadow.GuidingStar, asm: Assembly-CSharp}
+      data:
+        m_Name: Guiding star
+        enabled: 1
+        targetColorBuffer: 0
+        targetDepthBuffer: 0
+        clearFlags: 0
+        passFoldout: 0
+        m_Version: 0
+--- !u!114 &452842732
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 452842730}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2b33c34de9452e54c801e357a6650bcb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TanShadow.GuidingStar.GuidingStar
+  config: {fileID: 11400000, guid: d22bdaa9119d7804382b5a9c1e73879a, type: 2}
+  guardian: {fileID: 1006558422}
+  hero: {fileID: 1006558419}
+  leftPalm: {fileID: 2049274822}
+  head: {fileID: 1323194193}
+  gameplayCamera: {fileID: 0}
+--- !u!4 &452842733
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 452842730}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1001 &453094953
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -860028,6 +860112,20 @@ SphereCollider:
   serializedVersion: 3
   m_Radius: 0.01
   m_Center: {x: 0.000000003259629, y: 0.000000003259629, z: 0}
+--- !u!114 &1910597778
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1910597772}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 45b9e50e5a19cba4993e74e676679df0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TanShadow.GuidingStar.WeakPoint
+  priority: 0
+  localOffset: {x: 0, y: 0, z: 0}
 --- !u!1001 &1910882551
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -980498,6 +980596,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 4296984538566443488, guid: 71d60e0ffe4db8f4a8777266202c93bd, type: 3}
       insertIndex: -1
       addedObject: {fileID: 1910597777}
+    - targetCorrespondingSourceObject: {fileID: 4296984538566443488, guid: 71d60e0ffe4db8f4a8777266202c93bd, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1910597778}
   m_SourcePrefab: {fileID: 100100000, guid: 71d60e0ffe4db8f4a8777266202c93bd, type: 3}
 --- !u!1001 &4899192284152585890
 PrefabInstance:
@@ -980752,3 +980853,4 @@ SceneRoots:
   - {fileID: 1883139727}
   - {fileID: 503984318}
   - {fileID: 1670393527}
+  - {fileID: 452842733}
