@@ -31,7 +31,7 @@ public sealed class SpringPuddleEffects : MonoBehaviour
 
     private readonly Vector4[] ripples = new Vector4[8];
     private CharacterController body;
-    private MotionLabGuardian guardian;
+    [SerializeField] private MotionLabGuardian guardian;
     private ParticleSystem droplets;
     private Transform leftFoot, rightFoot;
     private Vector3 previous;
@@ -53,13 +53,14 @@ public sealed class SpringPuddleEffects : MonoBehaviour
     private void OnEnable()
     {
         ClearEffects();
-        if (!player || !ground || !dropletMaterial)
+        if ((!player && !guardian) || !ground || !dropletMaterial)
             return;
 
-        previous = player.transform.position;
-        body = player.GetComponent<CharacterController>();
-        guardian = player.GetComponent<MotionLabGuardian>();
-        var animator = player.GetComponentInChildren<Animator>();
+        if (!guardian && player) guardian = player.GetComponent<MotionLabGuardian>();
+        var actor = guardian ? guardian.transform : player.transform;
+        previous = actor.position;
+        body = actor.GetComponent<CharacterController>();
+        var animator = actor.GetComponentInChildren<Animator>();
         if (animator && animator.isHuman)
         {
             leftFoot = animator.GetBoneTransform(HumanBodyBones.LeftFoot);
@@ -85,10 +86,11 @@ public sealed class SpringPuddleEffects : MonoBehaviour
 
     private void LateUpdate()
     {
-        if (!player || !ground || !droplets || !body)
+        if ((!player && !guardian) || !ground || !droplets || !body)
             return;
 
-        Vector3 root = player.transform.position;
+        var actor = guardian ? guardian.transform : player.transform;
+        Vector3 root = actor.position;
         Vector3 delta = root - previous;
         previous = root;
         bool inputActive = guardian ? guardian.isActiveAndEnabled && guardian.InputEnabled : player.isActiveAndEnabled;
@@ -125,7 +127,7 @@ public sealed class SpringPuddleEffects : MonoBehaviour
         if (stepDistance >= (dash ? .44f : .63f) && Time.time >= nextContact)
         {
             stepDistance = 0f;
-            Vector3 foot = root + player.transform.right * (left ? -.115f : .115f);
+            Vector3 foot = root + actor.right * (left ? -.115f : .115f);
             left = !left;
             TryContact(foot, root.y, speed, dash);
         }
