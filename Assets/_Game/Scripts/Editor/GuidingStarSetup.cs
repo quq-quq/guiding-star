@@ -8,10 +8,12 @@ using UnityEngine;
 using UnityEngine.Rendering.HighDefinition;
 using Object = UnityEngine.Object;
 
-// Звезда-проводник в сцене за два действия:
-//   1. Tools/Tan Shadow/Guiding Star/Add to open scene — ставит звезду (и Custom Pass), привязывает героиню и левую ладонь,
-//      старый WeakPointGuide (UGUI) заменяет, его цель помечает как WeakPoint.
-//   2. Выделить кость или пустышку на боссе → Tools/Tan Shadow/Guiding Star/Mark selected as weak point.
+// Звезда-проводник в сцене:
+//   Tools/Tan Shadow/Guiding Star/Add to all gameplay scenes — во все сцены с героиней из списка ниже;
+//   Tools/Tan Shadow/Guiding Star/Add to open scene — в открытую сцену.
+// Ставит звезду (и Custom Pass), находит героиню (MotionLabGuardian или старый герой через HeroBridge), кости ладони и головы,
+// старый WeakPointGuide (UGUI) заменяет. Слабое место известных боссов ставит сам (жемчужина Цинлуна, кончик хвоста Чжуцюэ,
+// монумент Байху, погремушка/сердце Сюаньу); для нового босса — выделить кость → Mark selected as weak point.
 public static class GuidingStarSetup
 {
     const string DataDir = "Assets/_Game/Data/GuidingStar";
@@ -20,6 +22,32 @@ public static class GuidingStarSetup
     const string ShaderPath = "Assets/_Game/Art/GuidingStar/GuidingStar.shader";
     const string RootName = "Guiding Star";
     const int SampleRate = 44100;
+
+    static readonly string[] GameplayScenes =
+    {
+        "Assets/_Game/Scenes/Spring_Qinglong.unity",
+        "Assets/_Game/Scenes/Summer_Zhuque_01_Dry.unity",
+        "Assets/_Game/Scenes/Summer_Zhuque_02_Lava.unity",
+        "Assets/_Project/Scenes/Seasons/Autumn/Autumn_Gameplay.unity", // настоящая осень; _Game/Scenes/Autumn_Baihu — старая
+        "Assets/_Game/Scenes/Winter_new 1.unity",
+        "Assets/_Game/Scenes/Winter_Xuanwu.unity",
+    };
+
+    [MenuItem("Tools/Tan Shadow/Guiding Star/Add to all gameplay scenes")]
+    public static void AddToAllScenes()
+    {
+        if (EditorApplication.isPlaying) throw new InvalidOperationException("Выйди из Play Mode.");
+        if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+        string returnTo = EditorSceneManager.GetActiveScene().path;
+        foreach (var path in GameplayScenes)
+        {
+            if (!File.Exists(path)) { Debug.LogWarning("Guiding Star: нет сцены " + path); continue; }
+            EditorSceneManager.OpenScene(path, OpenSceneMode.Single);
+            try { AddToOpenScene(); }
+            catch (InvalidOperationException error) { Debug.LogWarning($"Guiding Star: {path} пропущена — {error.Message}"); }
+        }
+        if (!string.IsNullOrEmpty(returnTo)) EditorSceneManager.OpenScene(returnTo);
+    }
 
     [MenuItem("Tools/Tan Shadow/Guiding Star/Add to open scene")]
     public static void AddToOpenScene()
@@ -43,13 +71,19 @@ public static class GuidingStarSetup
             Debug.Log("Guiding Star: старый WeakPointGuide убран из " + scene.name);
         }
         if (guardian == null) guardian = Object.FindAnyObjectByType<MotionLabGuardian>(FindObjectsInactive.Include);
-        if (guardian == null) throw new InvalidOperationException("В сцене нет героини (MotionLabGuardian).");
-        if (palm == null)
+        Transform hero = guardian != null ? guardian.transform : Object.FindAnyObjectByType<TanShadow.Seasons.HeroBridge>(FindObjectsInactive.Include)?.Body;
+        if (hero == null) throw new InvalidOperationException("в сцене нет героини (MotionLabGuardian / HeroBridge)");
+        Transform head = null;
+        var animator = hero.GetComponentInChildren<Animator>(true);
+        if (animator != null && animator.isHuman)
         {
-            var animator = guardian.GetComponentInChildren<Animator>();
-            if (animator != null && animator.isHuman) palm = animator.GetBoneTransform(HumanBodyBones.LeftHand);
+            if (palm == null) palm = animator.GetBoneTransform(HumanBodyBones.LeftHand);
+            head = animator.GetBoneTransform(HumanBodyBones.Head);
         }
+        if (palm == null) palm = GuidingStar.FindBone(hero, GuidingStar.LeftHandNames);
+        if (head == null) head = GuidingStar.FindBone(hero, GuidingStar.HeadNames);
         if (target != null && target.GetComponent<WeakPoint>() == null) Undo.AddComponent<WeakPoint>(target.gameObject);
+        string weak = AutoWeakPoints();
 
         foreach (var existing in scene.GetRootGameObjects())
             if (existing.name == RootName) Object.DestroyImmediate(existing);
@@ -58,7 +92,9 @@ public static class GuidingStarSetup
         var serialized = new SerializedObject(star);
         serialized.FindProperty("config").objectReferenceValue = config;
         serialized.FindProperty("guardian").objectReferenceValue = guardian;
+        serialized.FindProperty("hero").objectReferenceValue = hero;
         serialized.FindProperty("leftPalm").objectReferenceValue = palm;
+        serialized.FindProperty("head").objectReferenceValue = head;
         serialized.FindProperty("gameplayCamera").objectReferenceValue = view;
         serialized.ApplyModifiedPropertiesWithoutUndo();
 
@@ -70,7 +106,67 @@ public static class GuidingStarSetup
 
         EditorSceneManager.MarkSceneDirty(scene);
         EditorSceneManager.SaveScene(scene);
-        Debug.Log($"Guiding Star: добавлена в {scene.name}; ладонь — {(palm ? palm.name : "нет")}, слабое место — {(target ? target.name : "не задано")}.");
+        Debug.Log($"Guiding Star: добавлена в {scene.name}; героиня — {hero.name}{(guardian ? " (ладонь)" : " (без позы ладони)")}, " +
+                  $"ладонь — {(palm ? palm.name : "нет")}, голова — {(head ? head.name : "нет")}, слабое место — {weak}.");
+    }
+
+    // Слабые места известных боссов. Уже стоящий WeakPoint не трогается.
+    static string AutoWeakPoints()
+    {
+        var existing = Object.FindObjectsByType<WeakPoint>(FindObjectsInactive.Include);
+        if (existing.Length > 0) return existing[0].name;
+
+        var spring = Object.FindAnyObjectByType<TanShadow.Spring.SpringDragonEncounter>(FindObjectsInactive.Include);
+        if (spring != null && new SerializedObject(spring).FindProperty("pearl").objectReferenceValue is Component pearl)
+            return Mark(pearl.gameObject, Vector3.zero);
+
+        var summer = Object.FindAnyObjectByType<TanShadow.Summer.ZhuqueBird>(FindObjectsInactive.Include);
+        if (summer != null)
+        {
+            var focus = new GameObject("Weak Point - Phoenix Tail Tip").AddComponent<TanShadow.Summer.ZhuqueTailFocus>();
+            var so = new SerializedObject(focus);
+            so.FindProperty("bird").objectReferenceValue = summer;
+            so.ApplyModifiedPropertiesWithoutUndo();
+            return Mark(focus.gameObject, Vector3.zero);
+        }
+
+        var autumn = Object.FindAnyObjectByType<TanShadow.Autumn.BaihuEncounter>(FindObjectsInactive.Include);
+        if (autumn != null && autumn.monument != null)
+        {
+            // Монумент — цель, о которую тигр бьётся; линия смотрит в середину его высоты.
+            var renderers = autumn.monument.GetComponentsInChildren<Renderer>();
+            Vector3 offset = Vector3.zero;
+            if (renderers.Length > 0)
+            {
+                var bounds = renderers[0].bounds;
+                foreach (var r in renderers) bounds.Encapsulate(r.bounds);
+                offset = autumn.monument.transform.InverseTransformPoint(bounds.center);
+            }
+            return Mark(autumn.monument.gameObject, offset);
+        }
+
+        var winter = Object.FindAnyObjectByType<TanShadow.Winter.XuanwuEncounter>(FindObjectsInactive.Include);
+        if (winter != null)
+        {
+            var go = new GameObject("Weak Point - Xuanwu (rattle, then heart)");
+            var point = go.AddComponent<WeakPoint>();
+            var focus = go.AddComponent<TanShadow.Winter.XuanwuWeakPointFocus>();
+            var so = new SerializedObject(focus);
+            so.FindProperty("encounter").objectReferenceValue = winter;
+            so.FindProperty("weakPoint").objectReferenceValue = point;
+            so.ApplyModifiedPropertiesWithoutUndo();
+            return go.name;
+        }
+        return "не задано (босса нет или он неизвестен)";
+    }
+
+    static string Mark(GameObject target, Vector3 localOffset)
+    {
+        if (!target.TryGetComponent(out WeakPoint point)) point = target.AddComponent<WeakPoint>();
+        var so = new SerializedObject(point);
+        so.FindProperty("localOffset").vector3Value = localOffset;
+        so.ApplyModifiedPropertiesWithoutUndo();
+        return target.name;
     }
 
     [MenuItem("Tools/Tan Shadow/Guiding Star/Mark selected as weak point")]

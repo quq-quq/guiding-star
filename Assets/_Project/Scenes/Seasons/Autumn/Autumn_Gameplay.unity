@@ -105543,6 +105543,90 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 2924651485265677499, guid: 565d037a14e16894bb059518dbac77fd, type: 3}
   m_PrefabInstance: {fileID: 464863085}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &465127226
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 465127229}
+  - component: {fileID: 465127228}
+  - component: {fileID: 465127227}
+  m_Layer: 0
+  m_Name: Guiding Star
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &465127227
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 465127226}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 26d6499a6bd256e47b859377446493a1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.RenderPipelines.HighDefinition.Runtime::UnityEngine.Rendering.HighDefinition.CustomPassVolume
+  m_IsGlobal: 1
+  fadeRadius: 0
+  priority: 100
+  customPasses:
+  - rid: 8872894589300375645
+  injectionPoint: 3
+  m_TargetCamera: {fileID: 0}
+  useTargetCamera: 0
+  references:
+    version: 2
+    RefIds:
+    - rid: 8872894589300375645
+      type: {class: GuidingStarPass, ns: TanShadow.GuidingStar, asm: Assembly-CSharp}
+      data:
+        m_Name: Guiding star
+        enabled: 1
+        targetColorBuffer: 0
+        targetDepthBuffer: 0
+        clearFlags: 0
+        passFoldout: 0
+        m_Version: 0
+--- !u!114 &465127228
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 465127226}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2b33c34de9452e54c801e357a6650bcb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TanShadow.GuidingStar.GuidingStar
+  config: {fileID: 11400000, guid: d22bdaa9119d7804382b5a9c1e73879a, type: 2}
+  guardian: {fileID: 1173477334}
+  hero: {fileID: 1173477336}
+  leftPalm: {fileID: 2042061625}
+  head: {fileID: 1687406093}
+  gameplayCamera: {fileID: 0}
+--- !u!4 &465127229
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 465127226}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &465178530
 GameObject:
   m_ObjectHideFlags: 0
@@ -175275,6 +175359,7 @@ MonoBehaviour:
         m_Version: 0
         hueShader: {fileID: 4800000, guid: 51916500be0117a458f1b1c6fe8a47db, type: 3}
         style: {fileID: 836234167}
+        applyTonesToUnstyledMaterials: 0
 --- !u!114 &836234167
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -252528,6 +252613,9 @@ MonoBehaviour:
   - {fileID: -623603649343465320, guid: 949c2efff5bf65c408877a7c41a73950, type: 3}
   enableBarAction: 0
   directionalDive: 1
+  steepSlideSpeed: 0
+  steepSlideAngle: 30
+  steepClimbSeconds: 0.25
   diveWindupSpeed: 3.3
   movementCamera: {fileID: 2055980493}
   jump:
@@ -274507,6 +274595,7 @@ GameObject:
   - component: {fileID: 1270067164}
   - component: {fileID: 1270067165}
   - component: {fileID: 1270067166}
+  - component: {fileID: 1270067167}
   m_Layer: 6
   m_Name: SM_Monument
   m_TagString: Untagged
@@ -274577,6 +274666,20 @@ MonoBehaviour:
   tiltPerHit: 0.8
   impactShakeDegrees: 2.2
   groundedFall: 1
+--- !u!114 &1270067167
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1270067163}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 45b9e50e5a19cba4993e74e676679df0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TanShadow.GuidingStar.WeakPoint
+  priority: 0
+  localOffset: {x: -0.0000076293945, y: 6.200001, z: 0.000015258789}
 --- !u!1001 &1270717693
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -477081,3 +477184,4 @@ SceneRoots:
   - {fileID: 1991629157}
   - {fileID: 1173477336}
   - {fileID: 1110917291}
+  - {fileID: 465127229}
