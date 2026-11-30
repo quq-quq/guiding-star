@@ -1,7 +1,7 @@
 {
     "name": "ShadowTan.Tests.Menu",
     "rootNamespace": "ShadowTan.Tests",
-    "references": ["ShadowTan.UI", "ShadowTan.Narrative", "UnityEngine.TestRunner", "UnityEditor.TestRunner"],
+    "references": ["ShadowTan.UI", "ShadowTan.Narrative", "Unity.RenderPipelines.Core.Runtime", "UnityEngine.TestRunner", "UnityEditor.TestRunner"],
     "includePlatforms": ["Editor"],
     "overrideReferences": true,
     "precompiledReferences": ["nunit.framework.dll"],

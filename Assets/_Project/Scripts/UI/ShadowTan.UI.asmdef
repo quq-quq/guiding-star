@@ -6,6 +6,7 @@
         "ShadowTan.Flow",
         "ShadowTan.Narrative",
         "Unity.InputSystem",
+        "Unity.RenderPipelines.Core.Runtime",
         "UnityEngine.UI"
     ],
     "includePlatforms": [],

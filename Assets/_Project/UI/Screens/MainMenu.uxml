@@ -5,11 +5,18 @@
             <ui:Label name="ui.main.caption" class="caption" />
             <ui:VisualElement name="divider" class="divider" />
             <ui:Button name="ui.main.continue" />
+            <ui:Label name="save-info" class="save-info" picking-mode="Ignore" />
             <ui:Button name="ui.main.new_game" />
             <ui:Button name="ui.main.settings" />
             <ui:Button name="ui.main.quit" />
         </ui:VisualElement>
-        <ui:VisualElement name="footer" class="footer"><ui:Label name="ui.main.footer" /></ui:VisualElement>
+        <ui:VisualElement name="footer" class="footer">
+            <ui:Label name="ui.main.footer" />
+            <ui:VisualElement class="footer-right">
+                <ui:Label name="ui.main.hint" />
+                <ui:Label name="footer-version" />
+            </ui:VisualElement>
+        </ui:VisualElement>
         <ui:VisualElement name="settings-panel" class="settings-overlay">
             <ui:VisualElement name="settings-card" class="settings-card">
                 <ui:Label name="settings-title" />

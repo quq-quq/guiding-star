@@ -1,0 +1,123 @@
+/* Скины стандартных контролов меню (ползунок, переключатель, список, прокрутка).
+   Подключён в MenuRuntime.tss, чтобы всплывающие списки DropdownField тоже получали стиль.
+   Значения совпадают с цветами UIConfig [Tbd]. */
+:root {
+    --st-text: rgb(224, 219, 207);
+    --st-dim: rgb(120, 128, 143);
+    --st-accent: rgb(196, 158, 94);
+    --st-focus-fill: rgba(196, 158, 94, 0.035);
+    --st-field: rgb(20, 23, 31);
+    --st-line: rgba(224, 219, 207, 0.14);
+    --st-popup: rgb(10, 13, 20);
+}
+
+Button {
+    transition-property: color, background-color, border-left-color, border-top-color, border-right-color, border-bottom-color, padding-left, translate;
+    transition-duration: 0.15s, 0.15s, 0.15s, 0.15s, 0.15s, 0.15s, 0.15s, 0.45s;
+    transition-timing-function: ease-out, ease-out, ease-out, ease-out, ease-out, ease-out, ease-out, ease-out-cubic;
+}
+
+/* Главное меню */
+.left-shade { position: absolute; left: 0; top: 0; bottom: 0; -unity-background-scale-mode: stretch-to-fill; }
+.menu-button { overflow: visible; }
+.menu-enter { translate: -32px 0; }
+.menu-marker {
+    position: absolute;
+    left: 9px;
+    top: 50%;
+    rotate: 45deg;
+    opacity: 0;
+    scale: 0.3 0.3;
+    transition-property: opacity, scale;
+    transition-duration: 0.2s;
+    transition-timing-function: ease-out-back;
+}
+.is-focused > .menu-marker { opacity: 1; scale: 1 1; }
+
+/* Окна */
+.settings-card { transition-property: opacity, translate; transition-duration: 0.28s; transition-timing-function: ease-out-cubic; }
+.settings-card--enter { opacity: 0; translate: 0 16px; }
+.st-corner { transition-property: opacity; transition-duration: 0.3s; }
+
+.settings-row {
+    padding-left: 14px;
+    padding-right: 14px;
+    border-left-width: 2px;
+    border-left-color: rgba(0, 0, 0, 0);
+    border-bottom-width: 1px;
+    border-bottom-color: rgba(224, 219, 207, 0.05);
+    transition-property: background-color, border-left-color;
+    transition-duration: 0.15s;
+}
+.settings-row--focused { background-color: var(--st-focus-fill); border-left-color: var(--st-accent); }
+.settings-row:disabled { opacity: 0.4; }
+
+.settings-section {
+    color: var(--st-accent);
+    font-size: 15px;
+    letter-spacing: 3px;
+    margin-top: 22px;
+    margin-bottom: 8px;
+    padding-left: 16px;
+    -unity-font-style: bold;
+}
+.settings-note { color: var(--st-dim); white-space: normal; padding-left: 16px; padding-right: 16px; }
+.settings-value { width: 84px; flex-shrink: 0; -unity-text-align: middle-right; color: var(--st-dim); }
+
+.settings-tab { border-bottom-width: 2px; border-bottom-color: rgba(0, 0, 0, 0); -unity-text-align: middle-center; }
+.settings-tab--active { border-bottom-color: var(--st-accent); }
+.settings-tabs { border-bottom-width: 1px; border-bottom-color: var(--st-line); margin-bottom: 10px; }
+
+/* Ползунок: префикс .settings-row перебивает селекторы стандартной темы */
+.settings-row .unity-base-slider--horizontal .unity-base-slider__tracker,
+.settings-row .unity-base-slider--horizontal:hover .unity-base-slider__tracker,
+.settings-row .unity-base-slider--horizontal:focus .unity-base-slider__tracker {
+    background-color: var(--st-line); border-width: 0; border-radius: 0; height: 2px; margin-top: -1px;
+}
+.settings-row .unity-base-slider--horizontal .unity-base-slider__dragger,
+.settings-row .unity-base-slider--horizontal:hover .unity-base-slider__dragger,
+.settings-row .unity-base-slider--horizontal:focus .unity-base-slider__dragger,
+.settings-row .unity-base-slider--horizontal:active .unity-base-slider__dragger {
+    background-color: var(--st-accent); border-width: 0; border-radius: 7px; width: 14px; height: 14px; margin-top: -7px;
+}
+.settings-row .unity-base-slider__dragger-border { border-width: 0; background-color: rgba(0, 0, 0, 0); }
+
+/* Переключатель */
+.unity-toggle__checkmark {
+    width: 22px;
+    height: 22px;
+    background-color: var(--st-field);
+    border-width: 1px;
+    border-color: var(--st-line);
+    border-radius: 0;
+    -unity-background-image-tint-color: rgba(0, 0, 0, 0);
+}
+.unity-toggle:checked .unity-toggle__checkmark {
+    background-color: var(--st-accent);
+    border-color: var(--st-accent);
+    -unity-background-image-tint-color: var(--st-popup);
+}
+
+/* Список */
+.unity-base-popup-field__input {
+    background-color: var(--st-field);
+    border-width: 1px;
+    border-color: var(--st-line);
+    border-radius: 0;
+    color: var(--st-text);
+    min-height: 40px;
+    padding-left: 12px;
+}
+.unity-base-popup-field__arrow { -unity-background-image-tint-color: var(--st-accent); }
+.unity-base-dropdown__container-outer { background-color: var(--st-popup); border-color: var(--st-accent); border-width: 1px; border-radius: 0; }
+.unity-base-dropdown__container-inner { background-color: var(--st-popup); border-radius: 0; }
+.unity-base-dropdown__item { color: var(--st-text); min-height: 34px; padding-left: 10px; }
+.unity-base-dropdown__item:hover, .unity-base-dropdown__item:focus { background-color: var(--st-focus-fill); color: var(--st-accent); }
+.unity-base-dropdown__label { color: var(--st-text); font-size: 18px; }
+.unity-base-dropdown__checkmark { -unity-background-image-tint-color: var(--st-accent); }
+
+/* Прокрутка */
+.unity-scroller--vertical { width: 6px; }
+.unity-scroller--vertical .unity-base-slider__tracker { background-color: rgba(0, 0, 0, 0); width: 2px; }
+.unity-scroller--vertical .unity-base-slider__dragger { background-color: var(--st-line); width: 4px; border-radius: 2px; margin-left: 0; }
+.unity-scroller__low-button, .unity-scroller__high-button { display: none; }

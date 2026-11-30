@@ -101,7 +101,17 @@ namespace ShadowTan.Flow
         {
             if (IsBusy || LoadingCover.IsCovering || !CanLoad(config.menuScene)) return;
             IsBusy = true;
+            _ = SavePlayTimeAsync();
             StartCoroutine(Travel(config.menuScene, null));
+        }
+
+        // Точка сохранения не меняется: дописывается только время в игре.
+        private async Task SavePlayTimeAsync()
+        {
+            if (!sessionActive || CurrentSave == null) return;
+            CurrentSave.updatedAt = DateTime.UtcNow.ToString("O");
+            try { pendingWrite = storage.WriteSaveAsync(CurrentSave); await pendingWrite; }
+            catch (Exception error) { Fail(error); }
         }
 
         public async Task SaveCheckpointAsync(CheckpointData checkpoint, string completedBeat = null)
@@ -134,7 +144,17 @@ namespace ShadowTan.Flow
         private void Fail(Exception error) { LastError = error.Message; Debug.LogWarning("[Save] " + error.Message); }
         private void OnApplicationQuit()
         {
-            try { pendingWrite.GetAwaiter().GetResult(); } catch (Exception error) { Debug.LogWarning("[Save] " + error.Message); }
+            try
+            {
+                pendingWrite.GetAwaiter().GetResult();
+                if (sessionActive && CurrentSave != null && SceneManager.GetActiveScene().name != config.menuScene)
+                {
+                    // Напрямую в хранилище: await с контекстом Unity здесь заблокировал бы главный поток.
+                    CurrentSave.updatedAt = DateTime.UtcNow.ToString("O");
+                    storage.WriteSaveAsync(CurrentSave).GetAwaiter().GetResult();
+                }
+            }
+            catch (Exception error) { Debug.LogWarning("[Save] " + error.Message); }
         }
         private void OnDestroy() => Services.Unregister<IGameFlowService>();
     }

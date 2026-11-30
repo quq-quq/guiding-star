@@ -67,6 +67,7 @@ namespace ShadowTan.Flow
             if (Time.unscaledTime >= nextAudioScan)
             {
                 nextAudioScan = Time.unscaledTime + config.audioScanSeconds;
+                ApplyCameras(); // камеры, включённые после загрузки сцены
                 foreach (var source in FindObjectsByType<AudioSource>())
                 {
                     if (source.outputAudioMixerGroup == null) source.outputAudioMixerGroup = config.effectsGroup;
@@ -102,19 +103,87 @@ namespace ShadowTan.Flow
             if (QualitySettings.GetQualityLevel() != Data.quality) QualitySettings.SetQualityLevel(Data.quality, true);
             QualitySettings.vSyncCount = Mathf.Clamp(Data.vsync, 0, 1);
             Application.targetFrameRate = Array.IndexOf(config.frameRateOptions, Data.frameRate) >= 0 ? Data.frameRate : -1;
+            Data.textureQuality = Mathf.Clamp(Data.textureQuality, 0, 2);
+            if (QualitySettings.globalTextureMipmapLimit != Data.textureQuality) QualitySettings.globalTextureMipmapLimit = Data.textureQuality;
+            Data.anisotropic = Mathf.Clamp(Data.anisotropic, 0, 2);
+            QualitySettings.anisotropicFiltering = (AnisotropicFiltering)Data.anisotropic;
+            Data.renderScale = FiniteClamp(Data.renderScale, config.minRenderScale, 1f, 1f);
+            Data.upscaler = Mathf.Clamp(Data.upscaler, 0, 5);
+            DynamicResolutionHandler.SetDynamicResScaler(() => Data.renderScale * 100f, DynamicResScalePolicyType.ReturnsPercentage);
+            DynamicResolutionHandler.SetActiveDynamicScalerSlot(DynamicResScalerSlot.User);
             ApplyCameras();
             if (!Application.isEditor)
             {
-                var mode = Data.fullscreenMode == (int)FullScreenMode.Windowed ? FullScreenMode.Windowed : FullScreenMode.FullScreenWindow;
-                if (TryResolution(Data.resolution, out int width, out int height)) Screen.SetResolution(width, height, mode);
-                else Screen.fullScreenMode = mode;
+                var mode = WindowMode(Data.fullscreenMode);
+                if (!TryResolution(Data.resolution, out int width, out int height)) { width = Screen.width; height = Screen.height; }
+                if (Screen.width != width || Screen.height != height || Screen.fullScreenMode != mode) Screen.SetResolution(width, height, mode);
             }
         }
 
+        public bool UpscalerAvailable
+        {
+            get
+            {
+                if (!HDDynamicResolutionPlatformCapabilities.DLSSDetected) return false;
+                var asset = QualitySettings.renderPipeline as HDRenderPipelineAsset ?? GraphicsSettings.defaultRenderPipeline as HDRenderPipelineAsset;
+                if (asset == null) return false;
+                var drs = asset.currentPlatformRenderPipelineSettings.dynamicResolutionSettings;
+                return drs.enabled && drs.advancedUpscalerNames != null && drs.advancedUpscalerNames.Contains("DLSS");
+            }
+        }
+
+        public static FullScreenMode WindowMode(int value) =>
+            value == (int)FullScreenMode.ExclusiveFullScreen || value == (int)FullScreenMode.Windowed ? (FullScreenMode)value : FullScreenMode.FullScreenWindow;
+
         private void ApplyCameras()
         {
-            foreach (var camera in FindObjectsByType<HDAdditionalCameraData>())
+            bool dlss = Data.upscaler > 0 && UpscalerAvailable;
+            foreach (var camera in FindObjectsByType<HDAdditionalCameraData>(FindObjectsInactive.Include))
+            {
                 camera.antialiasing = (HDAdditionalCameraData.AntialiasingMode)Mathf.Clamp(Data.antialiasing, 0, 3);
+                camera.allowDynamicResolution = true;
+                camera.allowDeepLearningSuperSampling = dlss;
+                camera.deepLearningSuperSamplingUseCustomQualitySettings = true;
+                camera.deepLearningSuperSamplingQuality = DlssQuality(Data.upscaler);
+                camera.deepLearningSuperSamplingUseCustomAttributes = true;
+                camera.deepLearningSuperSamplingUseOptimalSettings = true;
+                camera.customRenderingSettings = true;
+                var mask = camera.renderingPathCustomFrameSettingsOverrideMask;
+                ref var frame = ref camera.renderingPathCustomFrameSettings;
+                Feature(ref mask, ref frame, FrameSettingsField.SSAO, Data.ambientOcclusion);
+                Feature(ref mask, ref frame, FrameSettingsField.SSR, Data.reflections);
+                Feature(ref mask, ref frame, FrameSettingsField.SSGI, Data.globalIllumination);
+                Feature(ref mask, ref frame, FrameSettingsField.ContactShadows, Data.contactShadows);
+                Feature(ref mask, ref frame, FrameSettingsField.Volumetrics, Data.volumetrics);
+                Feature(ref mask, ref frame, FrameSettingsField.VolumetricClouds, Data.volumetricClouds);
+                Feature(ref mask, ref frame, FrameSettingsField.Bloom, Data.bloom);
+                Feature(ref mask, ref frame, FrameSettingsField.MotionBlur, Data.motionBlur);
+                Feature(ref mask, ref frame, FrameSettingsField.DepthOfField, Data.depthOfField);
+                camera.renderingPathCustomFrameSettingsOverrideMask = mask;
+            }
+        }
+
+        private static void Feature(ref FrameSettingsOverrideMask mask, ref FrameSettings frame, FrameSettingsField field, bool enabled)
+        {
+            mask.mask[(uint)field] = true;
+            frame.SetEnabled(field, enabled);
+        }
+
+        // Пункт меню → UnityEngine.NVIDIA.DLSSQuality.
+        private static uint DlssQuality(int upscaler)
+        {
+#if ENABLE_NVIDIA && ENABLE_NVIDIA_MODULE
+            switch (upscaler)
+            {
+                case 1: return (uint)UnityEngine.NVIDIA.DLSSQuality.DLAA;
+                case 3: return (uint)UnityEngine.NVIDIA.DLSSQuality.Balanced;
+                case 4: return (uint)UnityEngine.NVIDIA.DLSSQuality.MaximumPerformance;
+                case 5: return (uint)UnityEngine.NVIDIA.DLSSQuality.UltraPerformance;
+                default: return (uint)UnityEngine.NVIDIA.DLSSQuality.MaximumQuality;
+            }
+#else
+            return 0;
+#endif
         }
 
         private void SetVolume(string parameter, float value)

@@ -31,10 +31,18 @@ namespace ShadowTan.Flow
                             if (pad != gamepad || binding.path.Contains("/delta")) continue;
                             result.Add(new InputBindingInfo { assetIndex = a, actionId = action.id.ToString(), bindingIndex = b,
                                 mapName = map.name, actionName = action.name, partName = binding.isPartOfComposite ? binding.name : "",
-                                display = action.GetBindingDisplayString(b), gamepad = pad });
+                                display = Display(action, b, pad), gamepad = pad });
                         }
                 }
             return result;
+        }
+
+        // Клавиатура — по физической клавише (W, а не «Ц» в русской раскладке).
+        private static string Display(InputAction action, int index, bool gamepad)
+        {
+            if (gamepad) return action.GetBindingDisplayString(index);
+            return InputControlPath.ToHumanReadableString(action.bindings[index].effectivePath,
+                InputControlPath.HumanReadableStringOptions.OmitDevice | InputControlPath.HumanReadableStringOptions.UseShortNames);
         }
 
         public void Rebind(InputBindingInfo binding, Action<string> completed)

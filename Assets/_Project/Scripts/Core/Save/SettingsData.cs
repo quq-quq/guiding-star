@@ -3,6 +3,7 @@ using ShadowTan.Core.Data;
 
 namespace ShadowTan.Core.Save
 {
+    // Новые поля добавляются с значением по умолчанию: старые settings.json читаются без миграции.
     [Serializable]
     public sealed class SettingsData
     {
@@ -29,5 +30,22 @@ namespace ShadowTan.Core.Save
         public int textSize;
         public bool inputHints;
         public string locale = "ru";
+
+        // 0 — выкл., 1 — DLAA, 2 — DLSS «Качество», 3 — «Баланс», 4 — «Производительность», 5 — «Ультрапроизводительность».
+        public int upscaler;
+        [Tbd] public float renderScale = 1f;
+        // QualitySettings.globalTextureMipmapLimit: 0 — полные, 1 — половина, 2 — четверть.
+        public int textureQuality;
+        // AnisotropicFiltering: 0 — выкл., 1 — по текстурам, 2 — везде.
+        public int anisotropic = 1;
+        public bool ambientOcclusion = true;
+        public bool reflections = true;
+        public bool globalIllumination = true;
+        public bool contactShadows = true;
+        public bool volumetrics = true;
+        public bool volumetricClouds = true;
+        public bool bloom = true;
+        public bool motionBlur = true;
+        public bool depthOfField = true;
     }
 }

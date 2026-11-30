@@ -22,6 +22,7 @@ namespace ShadowTan.Flow
         [Tbd] public float menuFadeSeconds = 0.7f;
         [Tbd] public float minSensitivity = 0.1f;
         [Tbd] public float maxSensitivity = 3f;
+        [Tbd, Tooltip("Нижняя граница масштаба рендера; не ниже minPercentage в HDRP-ассетах")] public float minRenderScale = 0.5f;
         [Tbd] public float rebindTimeout = 12f;
         [Tbd] public float rebindMatchWait = 0.1f;
         [Tbd] public float audioScanSeconds = 1f;

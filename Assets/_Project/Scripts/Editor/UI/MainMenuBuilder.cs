@@ -20,6 +20,10 @@ namespace ShadowTan.EditorTools
         private const string DataPath = "Assets/_Project/Data/UI/Menu";
         private const string ArtPath = "Assets/_Project/Art/UI/Menu";
         private const string RootName = "[MainMenu]";
+        private const string SpaceArtPath = "Assets/_Game/Art/Space";
+        private const string IssModel = SpaceArtPath + "/ISS/ISS_stationary.glb";
+        private const string SkySource = "Space_AfterXuanwu"; // пустая туманность, без созвездий
+        private const string SkyLightingLayer = "SkyLighting";
 
         [MenuItem("ShadowTan/Setup/UI/Build Main Menu")]
         public static void Build()
@@ -31,8 +35,10 @@ namespace ShadowTan.EditorTools
             EnsureFolder(ArtPath);
             var config = Open<UIConfig>(DataPath + "/UIConfig.asset");
             var backdrop = Open<MenuBackdropConfig>(DataPath + "/MenuBackdrop.asset");
+            if (backdrop.atmosphere == null) ResetBackdrop(backdrop);
             ImportLogo();
             config.logo = AssetDatabase.LoadAssetAtPath<Texture2D>(ArtPath + "/Logo.png");
+            config.leftShade = LeftShade();
             config.mainMenu = AssetDatabase.LoadAssetAtPath<VisualTreeAsset>("Assets/_Project/UI/Screens/MainMenu.uxml");
             config.activeTheme = AssetDatabase.LoadAssetAtPath<StyleSheet>("Assets/_Project/UI/Themes/Theme_Default.uss");
             config.bodyFont = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
@@ -53,59 +59,20 @@ namespace ShadowTan.EditorTools
             camera.tag = "MainCamera";
             camera.transform.position = backdrop.cameraPosition;
             camera.transform.LookAt(backdrop.cameraTarget);
-            camera.clearFlags = CameraClearFlags.SolidColor;
-            camera.backgroundColor = backdrop.background;
+            camera.clearFlags = CameraClearFlags.Skybox;
+            camera.usePhysicalProperties = true;
             camera.fieldOfView = backdrop.fieldOfView;
+            camera.lensShift = backdrop.lensShift;
+            camera.nearClipPlane = backdrop.nearClip;
             camera.farClipPlane = backdrop.farClip;
             var hd = camera.GetComponent<HDAdditionalCameraData>();
             if (hd == null) hd = camera.gameObject.AddComponent<HDAdditionalCameraData>();
-            hd.clearColorMode = HDAdditionalCameraData.ClearColorMode.Color;
-            hd.backgroundColorHDR = backdrop.background;
+            hd.clearColorMode = HDAdditionalCameraData.ClearColorMode.Sky;
             root.AddComponent<MainMenuBackdrop>().Configure(backdrop, camera);
 
-            var gold = Material("M_Armillary", backdrop.bronze);
-            var white = Material("M_Stars", backdrop.starlight);
-            var pole = Material("M_Pole", backdrop.poleLight);
-            var sphere = Child("Celestial Sphere", root.transform);
-            sphere.transform.localPosition = backdrop.sphereCenter;
-            var torus = StoreMesh(Torus(backdrop), "ArmillaryRing");
-            for (int i = 0; i < backdrop.ringAngles.Length; i++)
-            {
-                var ring = MeshObject("Ring_" + i, sphere.transform, torus, gold);
-                ring.transform.localRotation = Quaternion.Euler(backdrop.ringAngles[i]);
-            }
-            var ticks = new List<CombineInstance>();
-            var cube = PrimitiveMesh(PrimitiveType.Cube);
-            for (int i = 0; i < backdrop.ticks; i++)
-            {
-                float a = i * Mathf.PI * 2f / backdrop.ticks;
-                var p = new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0) * backdrop.sphereRadius;
-                ticks.Add(new CombineInstance { mesh = cube, transform = Matrix4x4.TRS(p,
-                    Quaternion.Euler(0, 0, a * Mathf.Rad2Deg),
-                    new Vector3(backdrop.tickLength, backdrop.tickWidth, backdrop.tickWidth)) });
-            }
-            var tickMesh = Combine(ticks, "ArmillaryTicks");
-            MeshObject("Graduations", sphere.transform, tickMesh, gold);
-            var poleMesh = PrimitiveMesh(PrimitiveType.Sphere);
-            var star = MeshObject("Guiding Star", sphere.transform, poleMesh, pole);
-            star.transform.localScale = Vector3.one * backdrop.poleSize;
-            var points = new List<CombineInstance>();
-            var random = new System.Random(backdrop.randomSeed);
-            for (int i = 0; i < backdrop.starCount; i++)
-            {
-                var p = new Vector3(Signed(random) * backdrop.starBounds.x, Signed(random) * backdrop.starBounds.y,
-                    Signed(random) * backdrop.starBounds.z) + backdrop.starCenter;
-                float size = Mathf.Lerp(backdrop.starSize.x, backdrop.starSize.y, (float)random.NextDouble());
-                points.Add(new CombineInstance { mesh = cube, transform = Matrix4x4.TRS(p, Quaternion.identity, Vector3.one * size) });
-            }
-            MeshObject("Stars · 3D", root.transform, Combine(points, "Starfield"), white);
+            Station(root.transform, backdrop);
             SetupVolume(root.transform, backdrop);
-            var sun = Child("Main Light", root.transform).AddComponent<Light>();
-            sun.type = LightType.Directional;
-            sun.color = backdrop.lightColor;
-            sun.intensity = backdrop.lightIntensity;
-            sun.transform.rotation = Quaternion.Euler(backdrop.lightRotation);
-            sun.gameObject.AddComponent<HDAdditionalLightData>();
+            Lights(root.transform, backdrop);
 
             var panel = Open<PanelSettings>(DataPath + "/MenuPanelSettings.asset");
             panel.themeStyleSheet = AssetDatabase.LoadAssetAtPath<ThemeStyleSheet>("Assets/_Project/UI/Themes/MenuRuntime.tss");
@@ -123,6 +90,34 @@ namespace ShadowTan.EditorTools
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
             Debug.Log("[MainMenu] Full menu built. Gameplay scene assets untouched.");
+        }
+
+        // Белая маска с плавным спадом альфы слева направо; цвет задаёт UIConfig.leftShadeColor.
+        private static Texture2D LeftShade()
+        {
+            string path = ArtPath + "/LeftShade.png";
+            if (!File.Exists(path))
+            {
+                const int width = 512;
+                var texture = new Texture2D(width, 4, TextureFormat.RGBA32, false);
+                for (int x = 0; x < width; x++)
+                {
+                    float t = x / (width - 1f);
+                    float alpha = Mathf.Pow(1f - Mathf.SmoothStep(0f, 1f, t), 1.4f);
+                    for (int y = 0; y < 4; y++) texture.SetPixel(x, y, new Color(1f, 1f, 1f, alpha));
+                }
+                File.WriteAllBytes(path, texture.EncodeToPNG());
+                Object.DestroyImmediate(texture);
+                AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceSynchronousImport);
+                var importer = (TextureImporter)AssetImporter.GetAtPath(path);
+                importer.textureType = TextureImporterType.Default;
+                importer.alphaIsTransparency = true;
+                importer.mipmapEnabled = false;
+                importer.wrapMode = TextureWrapMode.Clamp;
+                importer.textureCompression = TextureImporterCompression.Uncompressed;
+                importer.SaveAndReimport();
+            }
+            return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
         }
 
         private static void ImportLogo()
@@ -143,25 +138,114 @@ namespace ShadowTan.EditorTools
             importer.SaveAndReimport();
         }
 
+        // Первый запуск после перехода на МКС: старые значения небесной сферы в ассете сбрасываются.
+        private static void ResetBackdrop(MenuBackdropConfig backdrop)
+        {
+            var fresh = ScriptableObject.CreateInstance<MenuBackdropConfig>();
+            JsonUtility.FromJsonOverwrite(JsonUtility.ToJson(fresh), backdrop);
+            Object.DestroyImmediate(fresh);
+            backdrop.atmosphere = Require<VolumeProfile>(SpaceArtPath + "/Space atmosphere " + SkySource + ".asset");
+            backdrop.skyLighting = Require<VolumeProfile>(SpaceArtPath + "/Sky lighting " + SkySource + ".asset");
+            EditorUtility.SetDirty(backdrop);
+        }
+
+        // Та же модель NASA и те же HDRP-материалы, что собирает SpaceSceneBuilder; без коллайдеров.
+        private static void Station(Transform parent, MenuBackdropConfig c)
+        {
+            var model = Require<GameObject>(IssModel);
+            var station = Child("ISS", parent);
+            var instance = (GameObject)PrefabUtility.InstantiatePrefab(model);
+            instance.name = "ISS (NASA model)";
+            instance.transform.SetParent(station.transform, false);
+            var renderers = instance.GetComponentsInChildren<Renderer>();
+            var bounds = renderers[0].bounds;
+            foreach (var r in renderers) bounds.Encapsulate(r.bounds);
+            instance.transform.localPosition = -bounds.center;
+            station.transform.localRotation = Quaternion.Euler(0f, c.stationYaw, 0f);
+            int missing = 0;
+            foreach (var r in renderers)
+            {
+                var materials = r.sharedMaterials;
+                for (int i = 0; i < materials.Length; i++)
+                {
+                    if (materials[i] == null) continue;
+                    var lit = AssetDatabase.LoadAssetAtPath<Material>(IssMaterialPath(materials[i].name));
+                    if (lit != null) materials[i] = lit; else missing++;
+                }
+                r.sharedMaterials = materials;
+                r.shadowCastingMode = ShadowCastingMode.On;
+            }
+            if (missing > 0)
+                Debug.LogWarning($"[MainMenu] {missing} ISS materials are not converted; run Tools/Tan Shadow/Space/Build 4 space scenes.");
+        }
+
+        // Имя как в SpaceSceneBuilder.LitFromGltf.
+        private static string IssMaterialPath(string source)
+        {
+            string safe = string.Join("_", source.Replace("*", "").Split(Path.GetInvalidFileNameChars())).Trim();
+            return SpaceArtPath + "/ISS/Materials/M_ISS_" + safe.Replace(' ', '_') + ".mat";
+        }
+
+        private static void Lights(Transform parent, MenuBackdropConfig c)
+        {
+            var group = Child("Lighting", parent).transform;
+            var sun = Directional("Sun", group, c.sunLux, Quaternion.Euler(c.sunRotation), true);
+            var hd = sun.GetComponent<HDAdditionalLightData>();
+            hd.angularDiameter = c.sunAngularDiameter;
+            hd.shadowDimmer = c.shadowDimmer;
+            Directional("Fill from below", group, c.sunLux * c.fillShare, Quaternion.Euler(c.fillRotation), false);
+            var forward = sun.transform.forward;
+            var back = new Vector3(-forward.x, Mathf.Min(forward.y, -0.3f), -forward.z).normalized;
+            Directional("Back fill", group, c.sunLux * c.backFillShare, Quaternion.LookRotation(back), false);
+            int layer = LayerMask.NameToLayer(SkyLightingLayer);
+            if (layer < 0) throw new InvalidOperationException("Missing layer " + SkyLightingLayer);
+            var skyLighting = Child("Sky lighting (soft white)", group);
+            skyLighting.layer = layer;
+            var volume = skyLighting.AddComponent<Volume>();
+            volume.isGlobal = true;
+            volume.priority = 100f;
+            volume.sharedProfile = c.skyLighting;
+        }
+
+        private static Light Directional(string name, Transform parent, float lux, Quaternion rotation, bool shadows)
+        {
+            var go = Child(name, parent);
+            go.transform.rotation = rotation;
+            var light = go.AddComponent<Light>();
+            light.type = LightType.Directional;
+            go.AddComponent<HDAdditionalLightData>();
+            light.lightUnit = LightUnit.Lux;
+            light.intensity = lux;
+            light.color = Color.white;
+            light.useColorTemperature = false;
+            light.shadows = shadows ? LightShadows.Soft : LightShadows.None;
+            return light;
+        }
+
         private static void SetupVolume(Transform parent, MenuBackdropConfig c)
         {
-            var path = DataPath + "/MenuVolume.asset";
-            var profile = Open<VolumeProfile>(path);
-            var exposure = Effect<Exposure>(profile);
-            exposure.mode.Override(ExposureMode.Fixed);
-            exposure.fixedExposure.Override(c.exposure);
+            var atmosphere = Child("Space atmosphere", parent).AddComponent<Volume>();
+            atmosphere.isGlobal = true;
+            atmosphere.priority = 50f;
+            atmosphere.sharedProfile = c.atmosphere;
+
+            var profile = Open<VolumeProfile>(DataPath + "/MenuVolume.asset");
             Effect<Vignette>(profile).intensity.Override(c.vignetteIntensity);
             Effect<Bloom>(profile).intensity.Override(c.bloomIntensity);
-            var dof = Effect<DepthOfField>(profile);
-            dof.focusMode.Override(DepthOfFieldMode.Manual);
-            dof.nearFocusStart.Override(c.nearFocusStart);
-            dof.nearFocusEnd.Override(c.nearFocusEnd);
-            dof.farFocusStart.Override(c.farFocusStart);
-            dof.farFocusEnd.Override(c.farFocusEnd);
+            if (profile.TryGet<DepthOfField>(out var dof)) dof.active = false;
+            if (profile.TryGet<Exposure>(out var exposure)) exposure.active = false;
             EditorUtility.SetDirty(profile);
             var volume = Child("Menu Post Processing", parent).AddComponent<Volume>();
             volume.isGlobal = true;
+            volume.priority = 60f;
             volume.sharedProfile = profile;
+        }
+
+        private static T Require<T>(string path) where T : Object
+        {
+            var asset = AssetDatabase.LoadAssetAtPath<T>(path);
+            if (asset == null) throw new FileNotFoundException("Missing " + path + " (build the space scenes first)", path);
+            return asset;
         }
 
         private static T Effect<T>(VolumeProfile profile) where T : VolumeComponent
@@ -170,82 +254,6 @@ namespace ShadowTan.EditorTools
             effect = profile.Add<T>();
             AssetDatabase.AddObjectToAsset(effect, profile);
             return effect;
-        }
-
-        private static float Signed(System.Random random) => (float)random.NextDouble() * 2f - 1f;
-
-        private static Mesh Torus(MenuBackdropConfig c)
-        {
-            var vertices = new Vector3[c.ringSegments * c.tubeSegments];
-            var triangles = new int[vertices.Length * 6];
-            int t = 0;
-            for (int i = 0; i < c.ringSegments; i++)
-                for (int j = 0; j < c.tubeSegments; j++)
-                {
-                    float a = i * Mathf.PI * 2f / c.ringSegments;
-                    float b = j * Mathf.PI * 2f / c.tubeSegments;
-                    float r = c.sphereRadius + Mathf.Cos(b) * c.ringThickness;
-                    int k = i * c.tubeSegments + j;
-                    vertices[k] = new Vector3(Mathf.Cos(a) * r, Mathf.Sin(a) * r, Mathf.Sin(b) * c.ringThickness);
-                    int next = ((i + 1) % c.ringSegments) * c.tubeSegments + j;
-                    int side = i * c.tubeSegments + (j + 1) % c.tubeSegments;
-                    int diagonal = ((i + 1) % c.ringSegments) * c.tubeSegments + (j + 1) % c.tubeSegments;
-                    triangles[t++] = k; triangles[t++] = next; triangles[t++] = side;
-                    triangles[t++] = side; triangles[t++] = next; triangles[t++] = diagonal;
-                }
-            var mesh = new Mesh { vertices = vertices, triangles = triangles };
-            mesh.RecalculateNormals();
-            mesh.RecalculateBounds();
-            return mesh;
-        }
-
-        private static Mesh Combine(List<CombineInstance> instances, string name)
-        {
-            var mesh = new Mesh { indexFormat = IndexFormat.UInt32 };
-            mesh.CombineMeshes(instances.ToArray(), true, true);
-            return StoreMesh(mesh, name);
-        }
-
-        private static Mesh StoreMesh(Mesh mesh, string name)
-        {
-            mesh.name = name;
-            string path = ArtPath + "/" + name + ".asset";
-            var existing = AssetDatabase.LoadAssetAtPath<Mesh>(path);
-            if (existing == null) AssetDatabase.CreateAsset(mesh, path);
-            else { EditorUtility.CopySerialized(mesh, existing); Object.DestroyImmediate(mesh); return existing; }
-            return mesh;
-        }
-
-        private static Mesh PrimitiveMesh(PrimitiveType type)
-        {
-            var temporary = GameObject.CreatePrimitive(type);
-            var mesh = temporary.GetComponent<MeshFilter>().sharedMesh;
-            Object.DestroyImmediate(temporary);
-            return mesh;
-        }
-
-        private static Material Material(string name, Color color)
-        {
-            string path = ArtPath + "/" + name + ".mat";
-            var material = AssetDatabase.LoadAssetAtPath<Material>(path);
-            if (material == null)
-            {
-                var shader = Shader.Find("HDRP/Unlit");
-                if (shader == null) throw new InvalidOperationException("HDRP/Unlit missing.");
-                material = new Material(shader);
-                AssetDatabase.CreateAsset(material, path);
-            }
-            material.SetColor("_UnlitColor", color);
-            EditorUtility.SetDirty(material);
-            return material;
-        }
-
-        private static GameObject MeshObject(string name, Transform parent, Mesh mesh, Material material)
-        {
-            var go = Child(name, parent);
-            go.AddComponent<MeshFilter>().sharedMesh = mesh;
-            go.AddComponent<MeshRenderer>().sharedMaterial = material;
-            return go;
         }
 
         private static GameObject Child(string name, Transform parent)

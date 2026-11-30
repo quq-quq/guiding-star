@@ -11,6 +11,7 @@ namespace ShadowTan.UI
     {
         [SerializeField] private UIConfig config;
         private VisualElement root, column, modal;
+        private Label saveInfo;
         private Button continueButton, yes, no;
         private SettingsScreen settings;
         private IGameFlowService flow;
@@ -57,7 +58,14 @@ namespace ShadowTan.UI
             divider.style.marginBottom = config.dividerMargins.y;
             modal = root.Q("confirm-modal");
             modal.style.backgroundColor = config.modalBackground;
-            root.Q(className: "modal-card").style.width = config.modalWidth;
+            var modalCard = root.Q(className: "modal-card");
+            modalCard.style.width = config.modalWidth;
+            modalCard.style.backgroundColor = config.cardBackground;
+            modalCard.style.paddingLeft = modalCard.style.paddingRight = modalCard.style.paddingTop = modalCard.style.paddingBottom = config.settingsPadding;
+            modalCard.style.borderTopWidth = modalCard.style.borderBottomWidth = modalCard.style.borderLeftWidth = modalCard.style.borderRightWidth = 1;
+            modalCard.style.borderTopColor = modalCard.style.borderBottomColor = modalCard.style.borderLeftColor = modalCard.style.borderRightColor = config.cardBorder;
+            saveInfo = root.Q<Label>("save-info");
+            saveInfo.style.paddingLeft = config.buttonPadding;
             root.Q("confirm-title").style.fontSize = config.settingsHeadingSize;
             root.Q("confirm-body").style.marginTop = root.Q("confirm-body").style.marginBottom = config.modalTextBottomMargin;
             modal.style.display = DisplayStyle.None;
@@ -71,6 +79,7 @@ namespace ShadowTan.UI
             no = root.Q<Button>("confirm-no");
             SetupButton(yes, "ui.common.yes", () => { var action = accept; CloseModal(); action?.Invoke(); });
             SetupButton(no, "ui.common.no", () => { var action = decline; CloseModal(); action?.Invoke(); });
+            Decorate(modalCard);
             settings = new SettingsScreen(this, root.Q("settings-panel"));
             RefreshLabels();
             RefreshContinue();
@@ -87,6 +96,37 @@ namespace ShadowTan.UI
             UnityEngine.Cursor.lockState = CursorLockMode.None;
             UnityEngine.Cursor.visible = true;
             if (flow.SaveRecovered) root.schedule.Execute(() => Notice("ui.common.error", "ui.save.recovered"));
+        }
+
+        // Затемнение слева, ромб-маркеры и выезд пунктов, уголки и обводка у диалога.
+        private void Decorate(VisualElement modalCard)
+        {
+            var shade = new VisualElement { name = "left-shade", pickingMode = PickingMode.Ignore };
+            shade.AddToClassList("left-shade");
+            shade.style.width = Length.Percent(config.leftShadeWidthPercent);
+            if (config.leftShade != null) shade.style.backgroundImage = new StyleBackground(config.leftShade);
+            shade.style.unityBackgroundImageTintColor = config.leftShadeColor;
+            root.Q("menu-root").Insert(0, shade);
+
+            int index = 0;
+            foreach (var button in column.Query<Button>().ToList())
+            {
+                button.AddToClassList("menu-button");
+                button.style.letterSpacing = config.menuLetterSpacing;
+                MenuDecor.Marker(button, config.accentColor, config.markerSize);
+                button.AddToClassList("menu-enter");
+                button.schedule.Execute(() => button.RemoveFromClassList("menu-enter"))
+                    .StartingIn((long)((config.fadeInSeconds * 0.35f + index++ * config.buttonStagger) * 1000f));
+            }
+
+            MenuDecor.Corners(modalCard, config.accentColor, config.cornerSize, config.cornerWidth);
+            root.Q("confirm-title").style.letterSpacing = config.letterSpacing;
+            foreach (var button in new[] { yes, no })
+            {
+                MenuDecor.Outline(button, config.cardBorder);
+                button.style.unityTextAlign = TextAnchor.MiddleCenter;
+                button.style.marginLeft = button.style.marginRight = config.buttonGap;
+            }
         }
 
         private void StyleCaption(Label label)
@@ -110,11 +150,33 @@ namespace ShadowTan.UI
             Highlight(button, false);
         }
 
+        private const string SelectedClass = "settings-tab--active";
+
         private void Highlight(Button button, bool focused)
         {
-            button.style.color = !button.enabledSelf ? config.dimColor : focused ? config.accentColor : config.textColor;
-            button.style.backgroundColor = focused ? config.focusFill : Color.clear;
-            button.style.borderLeftColor = focused ? config.accentColor : Color.clear;
+            bool selected = button.ClassListContains(SelectedClass);
+            button.style.color = !button.enabledSelf ? config.dimColor : focused || selected ? config.accentColor : config.textColor;
+            button.style.backgroundColor = focused && button.parent != column ? config.focusFill : Color.clear;
+            button.EnableInClassList(MenuDecor.FocusedClass, focused);
+            if (button.ClassListContains(MenuDecor.OutlinedClass)) MenuDecor.SetBorder(button, focused ? config.accentColor : config.cardBorder);
+            else button.style.borderLeftColor = focused && button.parent != column ? config.accentColor : Color.clear;
+            if (button.parent == column) button.style.paddingLeft = config.buttonPadding + (focused ? config.focusShift : 0f);
+        }
+
+        // Обводка и уголки для карточек настроек (вызывает SettingsScreen).
+        public void Frame(VisualElement card) => MenuDecor.Corners(card, config.accentColor, config.cornerSize, config.cornerWidth);
+        public void Outline(Button button)
+        {
+            MenuDecor.Outline(button, config.cardBorder);
+            button.style.unityTextAlign = TextAnchor.MiddleCenter;
+            button.style.letterSpacing = config.letterSpacing;
+        }
+
+        // Выбранная вкладка: акцентный цвет и без фокуса.
+        public void MarkSelected(Button button)
+        {
+            button.AddToClassList(SelectedClass);
+            Highlight(button, false);
         }
 
         private void RefreshContinue()
@@ -122,13 +184,35 @@ namespace ShadowTan.UI
             continueButton.SetEnabled(flow.HasSave && !working);
             continueButton.style.opacity = continueButton.enabledSelf ? 1f : config.disabledOpacity;
             Highlight(continueButton, continueButton.panel?.focusController.focusedElement == continueButton);
+            RefreshSaveInfo();
         }
 
         public void RefreshLabels()
         {
-            foreach (var button in column.Query<Button>().ToList()) button.text = config.Text(button.name);
+            foreach (var button in column.Query<Button>().ToList()) button.text = config.Text(button.name).ToUpperInvariant();
             foreach (var label in column.Query<Label>().ToList()) label.text = config.Text(label.name);
             root.Q<Label>("ui.main.footer").text = config.Text("ui.main.footer");
+            root.Q<Label>("ui.main.hint").text = config.Text("ui.main.hint");
+            root.Q<Label>("footer-version").text = string.Format(config.Text("ui.main.version"), Application.version);
+            RefreshSaveInfo();
+        }
+
+        // Под «Продолжить»: сезон, время в игре и дата последней записи.
+        private void RefreshSaveInfo()
+        {
+            if (saveInfo == null) return;
+            var save = flow.CurrentSave;
+            saveInfo.style.display = save != null ? DisplayStyle.Flex : DisplayStyle.None;
+            if (save == null) return;
+            string season = string.IsNullOrEmpty(save.currentSeasonId) || (save.completedBeats.Count == 0 && save.defeatedSeasons.Count == 0)
+                ? config.Text("ui.save.start") : config.Text("ui.season." + save.currentSeasonId);
+            var time = TimeSpan.FromSeconds(save.playTimeSeconds);
+            string played = time.TotalHours >= 1
+                ? string.Format(config.Text("ui.save.hours"), (int)time.TotalHours, time.Minutes)
+                : string.Format(config.Text("ui.save.minutes"), Math.Max(1, (int)time.TotalMinutes));
+            string date = DateTime.TryParse(save.updatedAt, null, System.Globalization.DateTimeStyles.RoundtripKind, out var updated)
+                ? updated.ToLocalTime().ToString("dd.MM.yyyy HH:mm") : "";
+            saveInfo.text = string.Format(config.Text("ui.save.meta"), season, played, date).TrimEnd(' ', '·');
         }
 
         private void Update()
@@ -145,7 +229,7 @@ namespace ShadowTan.UI
         {
             accept = accepted;
             decline = cancelled;
-            root.Q<Label>("confirm-title").text = config.Text(title);
+            root.Q<Label>("confirm-title").text = config.Text(title).ToUpperInvariant();
             root.Q<Label>("confirm-body").text = config.Text(body);
             yes.style.display = cancelOnly ? DisplayStyle.None : DisplayStyle.Flex;
             no.text = config.Text(cancelOnly ? "ui.common.cancel" : "ui.common.no");

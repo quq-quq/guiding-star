@@ -15,6 +15,7 @@ MonoBehaviour:
   mainMenu: {fileID: 9197481963319205126, guid: 87fc4f0dc5ef44371abec631c519e96d, type: 3}
   activeTheme: {fileID: 7433441132597879392, guid: 9ae96a26330054d01a1ba3a6a579e062, type: 3}
   logo: {fileID: 2800000, guid: 04f0e4777399848b8aff04338dca1dee, type: 3}
+  leftShade: {fileID: 2800000, guid: 8646299ebd3563e48b2def369256c383, type: 3}
   bodyFont: {fileID: 10102, guid: 0000000000000000e000000000000000, type: 0}
   loadingCover: {fileID: 11400000, guid: 864ed0203166ab9458aaf3b55b25a216, type: 2}
   firstScene: Slideshow_Qinglong
@@ -263,6 +264,165 @@ MonoBehaviour:
   - key: ui.input.right
     ru: "\u0432\u043F\u0440\u0430\u0432\u043E"
     en: right
+  - key: ui.main.hint
+    ru: "ENTER \u2014 \u0412\u042B\u0411\u0420\u0410\u0422\u042C \xB7 ESC \u2014 \u041D\u0410\u0417\u0410\u0414"
+    en: "ENTER \u2014 SELECT \xB7 ESC \u2014 BACK"
+  - key: ui.main.version
+    ru: "\u0412\u0415\u0420\u0421\u0418\u042F {0}"
+    en: VERSION {0}
+  - key: ui.save.meta
+    ru: "{0} \xB7 {1} \xB7 {2}"
+    en: "{0} \xB7 {1} \xB7 {2}"
+  - key: ui.save.hours
+    ru: "{0} \u0447 {1:00} \u043C\u0438\u043D"
+    en: '{0} h {1:00} min'
+  - key: ui.save.minutes
+    ru: "{0} \u043C\u0438\u043D"
+    en: '{0} min'
+  - key: ui.save.start
+    ru: "\u041D\u0430\u0447\u0430\u043B\u043E \u043F\u0443\u0442\u0438"
+    en: Beginning
+  - key: ui.season.spring
+    ru: "\u0412\u0435\u0441\u043D\u0430"
+    en: Spring
+  - key: ui.season.summer
+    ru: "\u041B\u0435\u0442\u043E"
+    en: Summer
+  - key: ui.season.autumn
+    ru: "\u041E\u0441\u0435\u043D\u044C"
+    en: Autumn
+  - key: ui.season.winter
+    ru: "\u0417\u0438\u043C\u0430"
+    en: Winter
+  - key: ui.settings.display
+    ru: "\u042D\u043A\u0440\u0430\u043D"
+    en: Display
+  - key: ui.settings.graphics
+    ru: "\u0413\u0440\u0430\u0444\u0438\u043A\u0430"
+    en: Graphics
+  - key: ui.settings.window
+    ru: "\u0420\u0435\u0436\u0438\u043C \u043E\u043A\u043D\u0430"
+    en: Window mode
+  - key: ui.window.exclusive
+    ru: "\u041F\u043E\u043B\u043D\u043E\u044D\u043A\u0440\u0430\u043D\u043D\u044B\u0439"
+    en: Fullscreen
+  - key: ui.window.borderless
+    ru: "\u041E\u043A\u043D\u043E \u0431\u0435\u0437 \u0440\u0430\u043C\u043E\u043A"
+    en: Borderless
+  - key: ui.window.windowed
+    ru: "\u0412 \u043E\u043A\u043D\u0435"
+    en: Windowed
+  - key: ui.settings.section.image
+    ru: "\u0418\u0437\u043E\u0431\u0440\u0430\u0436\u0435\u043D\u0438\u0435"
+    en: Image
+  - key: ui.settings.section.quality
+    ru: "\u041A\u0430\u0447\u0435\u0441\u0442\u0432\u043E"
+    en: Quality
+  - key: ui.settings.preset
+    ru: "\u041F\u0440\u0435\u0441\u0435\u0442 \u043A\u0430\u0447\u0435\u0441\u0442\u0432\u0430"
+    en: Quality preset
+  - key: ui.quality.High Fidelity
+    ru: "\u0412\u044B\u0441\u043E\u043A\u043E\u0435"
+    en: High
+  - key: ui.quality.Balanced
+    ru: "\u0421\u0431\u0430\u043B\u0430\u043D\u0441\u0438\u0440\u043E\u0432\u0430\u043D\u043D\u043E\u0435"
+    en: Balanced
+  - key: ui.quality.Performant
+    ru: "\u041F\u0440\u043E\u0438\u0437\u0432\u043E\u0434\u0438\u0442\u0435\u043B\u044C\u043D\u043E\u0435"
+    en: Performance
+  - key: ui.settings.section.scaling
+    ru: "\u0420\u0430\u0437\u0440\u0435\u0448\u0435\u043D\u0438\u0435 \u0440\u0435\u043D\u0434\u0435\u0440\u0430"
+    en: Render resolution
+  - key: ui.settings.upscaler
+    ru: NVIDIA DLSS
+    en: NVIDIA DLSS
+  - key: ui.upscaler.off
+    ru: "\u0412\u044B\u043A\u043B\u044E\u0447\u0435\u043D\u043E"
+    en: Off
+  - key: ui.upscaler.dlaa
+    ru: "DLAA \u2014 \u0440\u043E\u0434\u043D\u043E\u0435 \u0440\u0430\u0437\u0440\u0435\u0448\u0435\u043D\u0438\u0435"
+    en: "DLAA \u2014 native resolution"
+  - key: ui.upscaler.quality
+    ru: "\u041A\u0430\u0447\u0435\u0441\u0442\u0432\u043E"
+    en: Quality
+  - key: ui.upscaler.balanced
+    ru: "\u0411\u0430\u043B\u0430\u043D\u0441"
+    en: Balanced
+  - key: ui.upscaler.performance
+    ru: "\u041F\u0440\u043E\u0438\u0437\u0432\u043E\u0434\u0438\u0442\u0435\u043B\u044C\u043D\u043E\u0441\u0442\u044C"
+    en: Performance
+  - key: ui.upscaler.ultra
+    ru: "\u0423\u043B\u044C\u0442\u0440\u0430\u043F\u0440\u043E\u0438\u0437\u0432\u043E\u0434\u0438\u0442\u0435\u043B\u044C\u043D\u043E\u0441\u0442\u044C"
+    en: Ultra performance
+  - key: ui.settings.dlss_unavailable
+    ru: "DLSS \u043D\u0435\u0434\u043E\u0441\u0442\u0443\u043F\u0435\u043D \u043D\u0430 \u044D\u0442\u043E\u0439 \u0441\u0438\u0441\u0442\u0435\u043C\u0435: \u043D\u0443\u0436\u043D\u0430 \u0432\u0438\u0434\u0435\u043E\u043A\u0430\u0440\u0442\u0430 NVIDIA RTX."
+    en: 'DLSS is unavailable on this system: an NVIDIA RTX GPU is required.'
+  - key: ui.settings.dlss_active
+    ru: "DLSS \u0441\u0430\u043C \u0432\u044B\u0431\u0438\u0440\u0430\u0435\u0442 \u0440\u0430\u0437\u0440\u0435\u0448\u0435\u043D\u0438\u0435 \u0440\u0435\u043D\u0434\u0435\u0440\u0430 \u0438 \u0437\u0430\u043C\u0435\u043D\u044F\u0435\u0442 \u0441\u0433\u043B\u0430\u0436\u0438\u0432\u0430\u043D\u0438\u0435."
+    en: DLSS picks the render resolution and replaces anti-aliasing.
+  - key: ui.settings.render_scale
+    ru: "\u041C\u0430\u0441\u0448\u0442\u0430\u0431 \u0440\u0435\u043D\u0434\u0435\u0440\u0430"
+    en: Render scale
+  - key: ui.settings.section.textures
+    ru: "\u0422\u0435\u043A\u0441\u0442\u0443\u0440\u044B"
+    en: Textures
+  - key: ui.settings.textures
+    ru: "\u041A\u0430\u0447\u0435\u0441\u0442\u0432\u043E \u0442\u0435\u043A\u0441\u0442\u0443\u0440"
+    en: Texture quality
+  - key: ui.textures.full
+    ru: "\u0412\u044B\u0441\u043E\u043A\u043E\u0435"
+    en: High
+  - key: ui.textures.half
+    ru: "\u0421\u0440\u0435\u0434\u043D\u0435\u0435"
+    en: Medium
+  - key: ui.textures.quarter
+    ru: "\u041D\u0438\u0437\u043A\u043E\u0435"
+    en: Low
+  - key: ui.settings.anisotropic
+    ru: "\u0410\u043D\u0438\u0437\u043E\u0442\u0440\u043E\u043F\u043D\u0430\u044F \u0444\u0438\u043B\u044C\u0442\u0440\u0430\u0446\u0438\u044F"
+    en: Anisotropic filtering
+  - key: ui.aniso.off
+    ru: "\u0412\u044B\u043A\u043B\u044E\u0447\u0435\u043D\u0430"
+    en: Off
+  - key: ui.aniso.per_texture
+    ru: "\u041F\u043E \u0442\u0435\u043A\u0441\u0442\u0443\u0440\u0430\u043C"
+    en: Per texture
+  - key: ui.aniso.forced
+    ru: "\u0412\u0435\u0437\u0434\u0435"
+    en: Forced
+  - key: ui.settings.section.effects
+    ru: "\u042D\u0444\u0444\u0435\u043A\u0442\u044B"
+    en: Effects
+  - key: ui.settings.ssao
+    ru: "\u0424\u043E\u043D\u043E\u0432\u043E\u0435 \u0437\u0430\u0442\u0435\u043D\u0435\u043D\u0438\u0435 (SSAO)"
+    en: Ambient occlusion (SSAO)
+  - key: ui.settings.ssr
+    ru: "\u042D\u043A\u0440\u0430\u043D\u043D\u044B\u0435 \u043E\u0442\u0440\u0430\u0436\u0435\u043D\u0438\u044F (SSR)"
+    en: Screen-space reflections
+  - key: ui.settings.ssgi
+    ru: "\u0413\u043B\u043E\u0431\u0430\u043B\u044C\u043D\u043E\u0435 \u043E\u0441\u0432\u0435\u0449\u0435\u043D\u0438\u0435 (SSGI)"
+    en: Global illumination (SSGI)
+  - key: ui.settings.contact_shadows
+    ru: "\u041A\u043E\u043D\u0442\u0430\u043A\u0442\u043D\u044B\u0435 \u0442\u0435\u043D\u0438"
+    en: Contact shadows
+  - key: ui.settings.volumetrics
+    ru: "\u041E\u0431\u044A\u0451\u043C\u043D\u044B\u0439 \u0441\u0432\u0435\u0442 \u0438 \u0442\u0443\u043C\u0430\u043D"
+    en: Volumetric light and fog
+  - key: ui.settings.clouds
+    ru: "\u041E\u0431\u044A\u0451\u043C\u043D\u044B\u0435 \u043E\u0431\u043B\u0430\u043A\u0430"
+    en: Volumetric clouds
+  - key: ui.settings.bloom
+    ru: "\u0421\u0432\u0435\u0447\u0435\u043D\u0438\u0435 (Bloom)"
+    en: Bloom
+  - key: ui.settings.motion_blur
+    ru: "\u0420\u0430\u0437\u043C\u044B\u0442\u0438\u0435 \u0432 \u0434\u0432\u0438\u0436\u0435\u043D\u0438\u0438"
+    en: Motion blur
+  - key: ui.settings.dof
+    ru: "\u0413\u043B\u0443\u0431\u0438\u043D\u0430 \u0440\u0435\u0437\u043A\u043E\u0441\u0442\u0438"
+    en: Depth of field
+  - key: ui.settings.effects_note
+    ru: "\u041F\u0435\u0440\u0435\u043A\u043B\u044E\u0447\u0430\u0442\u0435\u043B\u0438 \u0442\u043E\u043B\u044C\u043A\u043E \u0432\u044B\u043A\u043B\u044E\u0447\u0430\u044E\u0442 \u044D\u0444\u0444\u0435\u043A\u0442\u044B: \u0442\u043E, \u0447\u0435\u0433\u043E \u043D\u0435\u0442 \u0432 \u0432\u044B\u0431\u0440\u0430\u043D\u043D\u043E\u043C \u043F\u0440\u0435\u0441\u0435\u0442\u0435, \u043E\u043D\u0438 \u043D\u0435 \u0432\u043A\u043B\u044E\u0447\u0430\u0442."
+    en: 'These switches only turn effects off: they cannot enable what the selected preset lacks.'
   settingsWidth: 1180
   settingsHeightPercent: 84
   settingsPadding: 36
@@ -274,6 +434,19 @@ MonoBehaviour:
   videoConfirmSeconds: 15
   cancelDebounceSeconds: 0.2
   fieldBackground: {r: 0.08, g: 0.09, b: 0.12, a: 1}
+  overlayBackground: {r: 0.008, g: 0.016, b: 0.035, a: 0.55}
+  cardBackground: {r: 0.016, g: 0.024, b: 0.045, a: 0.985}
+  cardBorder: {r: 0.77, g: 0.62, b: 0.37, a: 0.22}
+  settingsTitleSpace: 18
+  rowGap: 2
+  focusShift: 10
+  menuLetterSpacing: 4
+  markerSize: 7
+  cornerSize: 18
+  cornerWidth: 2
+  buttonStagger: 0.09
+  leftShadeWidthPercent: 48
+  leftShadeColor: {r: 0.004, g: 0.008, b: 0.02, a: 0.85}
   languageOptions:
   - "\u0420\u0443\u0441\u0441\u043A\u0438\u0439"
   - English
@@ -304,5 +477,5 @@ MonoBehaviour:
   textColor: {r: 0.88, g: 0.86, b: 0.81, a: 1}
   dimColor: {r: 0.47, g: 0.5, b: 0.56, a: 1}
   accentColor: {r: 0.77, g: 0.62, b: 0.37, a: 1}
-  focusFill: {r: 0.77, g: 0.62, b: 0.37, a: 0.07}
+  focusFill: {r: 0.77, g: 0.62, b: 0.37, a: 0.035}
   modalBackground: {r: 0.012, g: 0.027, b: 0.059, a: 0.94}

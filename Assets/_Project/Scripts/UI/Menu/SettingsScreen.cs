@@ -20,11 +20,15 @@ namespace ShadowTan.UI
         private readonly ISettingsService settings;
         private readonly IInputBindingService bindings;
         private readonly Button back, reset;
-        private readonly string[] tabKeys = { "ui.settings.audio", "ui.settings.controls", "ui.settings.keyboard", "ui.settings.gamepad", "ui.settings.video" };
+        private readonly string[] tabKeys = { "ui.settings.audio", "ui.settings.controls", "ui.settings.keyboard", "ui.settings.gamepad", "ui.settings.display", "ui.settings.graphics" };
+        private static readonly string[] upscalerKeys = { "ui.upscaler.off", "ui.upscaler.dlaa", "ui.upscaler.quality", "ui.upscaler.balanced", "ui.upscaler.performance", "ui.upscaler.ultra" };
+        private static readonly FullScreenMode[] windowModes = { FullScreenMode.ExclusiveFullScreen, FullScreenMode.FullScreenWindow, FullScreenMode.Windowed };
+        private static readonly string[] windowKeys = { "ui.window.exclusive", "ui.window.borderless", "ui.window.windowed" };
         private int tabIndex;
         private bool disposed, saving;
         private float videoDeadline;
         private SettingsData previousVideo;
+        private VisualElement renderScaleRow, antialiasingRow;
 
         public SettingsScreen(MainMenuScreen host, VisualElement panel)
         {
@@ -37,70 +41,91 @@ namespace ShadowTan.UI
             card = panel.Q("settings-card");
             tabs = panel.Q("settings-tabs");
             content = panel.Q<ScrollView>("settings-content");
+            content.horizontalScrollerVisibility = ScrollerVisibility.Hidden;
             status = panel.Q<Label>("settings-status");
-            panel.style.backgroundColor = config.modalBackground;
+            panel.style.backgroundColor = config.overlayBackground;
             card.style.width = config.settingsWidth;
             card.style.height = Length.Percent(config.settingsHeightPercent);
             card.style.paddingLeft = card.style.paddingRight = card.style.paddingTop = card.style.paddingBottom = config.settingsPadding;
+            card.style.backgroundColor = config.cardBackground;
+            card.style.borderTopWidth = card.style.borderBottomWidth = card.style.borderLeftWidth = card.style.borderRightWidth = 1;
+            card.style.borderTopColor = card.style.borderBottomColor = card.style.borderLeftColor = card.style.borderRightColor = config.cardBorder;
             panel.Q("settings-title").style.fontSize = config.settingsHeadingSize;
-            panel.Q("settings-title").style.marginBottom = config.logoBottomSpace;
+            panel.Q("settings-title").style.marginBottom = config.settingsTitleSpace;
+            panel.Q("settings-title").style.letterSpacing = config.letterSpacing;
             status.style.fontSize = config.captionFontSize;
             status.style.color = config.dimColor;
             back = panel.Q<Button>("ui.common.back");
             reset = panel.Q<Button>("ui.settings.reset");
             host.SetupButton(back, "ui.common.back", Close);
             host.SetupButton(reset, "ui.settings.reset", () => host.Ask("ui.confirm.reset", "ui.confirm.reset_body", ResetAll));
+            host.Outline(back);
+            host.Outline(reset);
+            back.style.marginLeft = reset.style.marginRight = config.buttonGap;
+            host.Frame(card);
         }
 
         public void Open()
         {
             status.text = "";
             BuildTab(0);
+            card.AddToClassList("settings-card--enter");
             host.Router.Push(panel, tabs.Q<Button>());
+            card.schedule.Execute(() => card.RemoveFromClassList("settings-card--enter")).StartingIn(16);
         }
 
         private void BuildTab(int index)
         {
             if (disposed) return;
             tabIndex = index;
-            panel.Q<Label>("settings-title").text = config.Text("ui.main.settings");
-            back.text = config.Text("ui.common.back");
-            reset.text = config.Text("ui.settings.reset");
+            panel.Q<Label>("settings-title").text = config.Text("ui.main.settings").ToUpperInvariant();
+            back.text = config.Text("ui.common.back").ToUpperInvariant();
+            reset.text = config.Text("ui.settings.reset").ToUpperInvariant();
             tabs.Clear();
             for (int i = 0; i < tabKeys.Length; i++)
             {
                 int selected = i;
                 var tab = new Button();
                 host.SetupButton(tab, tabKeys[i], () => { BuildTab(selected); tabs.ElementAt(selected).Focus(); });
+                tab.text = tab.text.ToUpperInvariant();
+                tab.style.letterSpacing = config.letterSpacing * 0.7f;
+                tab.AddToClassList("settings-tab");
                 tab.style.fontSize = config.tabFontSize;
                 tab.style.height = config.tabHeight;
-                if (i == tabIndex) tab.style.color = config.accentColor;
+                tab.style.marginBottom = 0;
+                tab.style.borderLeftWidth = 0;
+                tab.style.borderBottomWidth = 2;
+                tab.style.borderBottomColor = i == tabIndex ? config.accentColor : Color.clear;
+                if (i == tabIndex) { tab.AddToClassList("settings-tab--active"); host.MarkSelected(tab); }
                 tabs.Add(tab);
             }
             content.Clear();
+            renderScaleRow = antialiasingRow = null;
             switch (index)
             {
                 case 0: Audio(); break;
                 case 1: Controls(); break;
                 case 2: Bindings(false); break;
                 case 3: Bindings(true); break;
-                case 4: Video(); break;
+                case 4: Display(); break;
+                case 5: Graphics(); break;
             }
+            content.scrollOffset = Vector2.zero;
         }
 
         private void Audio()
         {
-            Slider("ui.settings.master", settings.Data.volumeMaster, 0, 1, v => { settings.Data.volumeMaster = v; settings.Apply(); });
-            Slider("ui.settings.music", settings.Data.volumeMusic, 0, 1, v => { settings.Data.volumeMusic = v; settings.Apply(); });
-            Slider("ui.settings.ambience", settings.Data.volumeAmbience, 0, 1, v => { settings.Data.volumeAmbience = v; settings.Apply(); });
-            Slider("ui.settings.effects", settings.Data.volumeSfx, 0, 1, v => { settings.Data.volumeSfx = v; settings.Apply(); });
-            Slider("ui.settings.ui", settings.Data.volumeUi, 0, 1, v => { settings.Data.volumeUi = v; settings.Apply(); });
+            Percent("ui.settings.master", settings.Data.volumeMaster, v => { settings.Data.volumeMaster = v; settings.Apply(); });
+            Percent("ui.settings.music", settings.Data.volumeMusic, v => { settings.Data.volumeMusic = v; settings.Apply(); });
+            Percent("ui.settings.ambience", settings.Data.volumeAmbience, v => { settings.Data.volumeAmbience = v; settings.Apply(); });
+            Percent("ui.settings.effects", settings.Data.volumeSfx, v => { settings.Data.volumeSfx = v; settings.Apply(); });
+            Percent("ui.settings.ui", settings.Data.volumeUi, v => { settings.Data.volumeUi = v; settings.Apply(); });
         }
 
         private void Controls()
         {
-            Slider("ui.settings.mouse", settings.Data.lookSensitivityMouse, runtime.minSensitivity, runtime.maxSensitivity, v => settings.Data.lookSensitivityMouse = v);
-            Slider("ui.settings.pad", settings.Data.lookSensitivityPad, runtime.minSensitivity, runtime.maxSensitivity, v => settings.Data.lookSensitivityPad = v);
+            Slider("ui.settings.mouse", settings.Data.lookSensitivityMouse, runtime.minSensitivity, runtime.maxSensitivity, v => "×" + v.ToString("0.00"), v => settings.Data.lookSensitivityMouse = v);
+            Slider("ui.settings.pad", settings.Data.lookSensitivityPad, runtime.minSensitivity, runtime.maxSensitivity, v => "×" + v.ToString("0.00"), v => settings.Data.lookSensitivityPad = v);
             Toggle("ui.settings.invert", settings.Data.invertY, v => settings.Data.invertY = v);
             Dropdown("ui.settings.language", new List<string>(config.languageOptions), settings.Data.locale == "en" ? 1 : 0, index =>
             {
@@ -118,7 +143,7 @@ namespace ShadowTan.UI
                 if (binding.mapName != currentMap)
                 {
                     currentMap = binding.mapName;
-                    Note("ui.map." + currentMap);
+                    Section("ui.map." + currentMap);
                 }
                 string key = config.Text("ui.input." + binding.actionName);
                 if (!string.IsNullOrEmpty(binding.partName)) key += " · " + config.Text("ui.input." + binding.partName);
@@ -126,11 +151,18 @@ namespace ShadowTan.UI
                 var button = new Button();
                 host.SetupButton(button, "ui.bind.unbound", () => BeginRebind(binding));
                 if (!string.IsNullOrEmpty(binding.display)) button.text = binding.display;
-                button.style.height = config.fieldHeight;
+                button.style.height = config.fieldHeight - 10;
+                button.style.marginBottom = 0;
+                button.style.unityTextAlign = TextAnchor.MiddleCenter;
+                button.style.backgroundColor = config.fieldBackground;
+                Track(row, button);
                 row.Add(button);
             }
             var resetBindings = new Button();
             host.SetupButton(resetBindings, "ui.bind.reset", () => host.Ask("ui.bind.reset", "ui.bind.reset_body", () => ResetBindings(pad)));
+            resetBindings.text = resetBindings.text.ToUpperInvariant();
+            host.Outline(resetBindings);
+            resetBindings.style.marginTop = config.buttonGap * 2;
             content.Add(resetBindings);
         }
 
@@ -157,33 +189,81 @@ namespace ShadowTan.UI
             catch (Exception error) { Report(error); }
         }
 
-        private void Video()
+        // Разрешение, режим окна, синхронизация и лимит кадров — через «Применить» с автоматическим откатом.
+        private void Display()
         {
             var draft = JsonUtility.FromJson<SettingsData>(JsonUtility.ToJson(settings.Data));
             var resolutions = new List<string>();
-            foreach (var resolution in Screen.resolutions)
+            for (int i = Screen.resolutions.Length - 1; i >= 0; i--)
             {
-                string name = resolution.width + "x" + resolution.height;
+                string name = Screen.resolutions[i].width + "x" + Screen.resolutions[i].height;
                 if (!resolutions.Contains(name)) resolutions.Add(name);
             }
-            string current = string.IsNullOrEmpty(draft.resolution) ? Screen.currentResolution.width + "x" + Screen.currentResolution.height : draft.resolution;
-            if (!resolutions.Contains(current)) resolutions.Add(current);
+            string current = string.IsNullOrEmpty(draft.resolution) ? Screen.width + "x" + Screen.height : draft.resolution;
+            if (!resolutions.Contains(current)) resolutions.Insert(0, current);
             Dropdown("ui.settings.resolution", resolutions, resolutions.IndexOf(current), i => draft.resolution = resolutions[i]);
-            Toggle("ui.settings.fullscreen", draft.fullscreenMode != (int)FullScreenMode.Windowed, v => draft.fullscreenMode = (int)(v ? FullScreenMode.FullScreenWindow : FullScreenMode.Windowed));
-            Dropdown("ui.settings.quality", new List<string>(QualitySettings.names), draft.quality, v => draft.quality = v);
+            Dropdown("ui.settings.window", Texts(windowKeys), Array.IndexOf(windowModes, SettingsService.WindowMode(draft.fullscreenMode)),
+                i => draft.fullscreenMode = (int)windowModes[i]);
             Toggle("ui.settings.vsync", draft.vsync != 0, v => draft.vsync = v ? 1 : 0);
             var frameRates = new List<string>();
             foreach (int value in runtime.frameRateOptions) frameRates.Add(value < 0 ? config.Text("ui.settings.unlimited") : value.ToString());
             Dropdown("ui.settings.fps", frameRates, Array.IndexOf(runtime.frameRateOptions, draft.frameRate), i => draft.frameRate = runtime.frameRateOptions[i]);
-            var aa = new List<string>(config.antialiasingOptions);
-            aa[0] = config.Text("ui.settings.aa_off");
-            Dropdown("ui.settings.aa", aa, draft.antialiasing, i => draft.antialiasing = i);
-            Slider("ui.settings.brightness", draft.brightness, 0, 1, v => draft.brightness = v);
-            Note("ui.settings.dlss");
             if (Application.isEditor) Note("ui.settings.editor");
             var apply = new Button();
             host.SetupButton(apply, "ui.settings.apply", () => ApplyVideo(draft));
+            apply.text = apply.text.ToUpperInvariant();
+            host.Outline(apply);
+            apply.style.marginTop = config.buttonGap * 2;
             content.Add(apply);
+            Section("ui.settings.section.image");
+            Percent("ui.settings.brightness", settings.Data.brightness, v => { settings.Data.brightness = v; settings.Apply(); });
+        }
+
+        // Графика применяется сразу: игрок видит разницу на фоне меню.
+        private void Graphics()
+        {
+            var data = settings.Data;
+            Section("ui.settings.section.quality");
+            var presets = new List<string>();
+            foreach (string name in QualitySettings.names) presets.Add(Optional("ui.quality." + name, name));
+            Dropdown("ui.settings.preset", presets, data.quality < 0 ? QualitySettings.GetQualityLevel() : data.quality, i => { data.quality = i; ApplyGraphics(); });
+
+            Section("ui.settings.section.scaling");
+            bool available = settings.UpscalerAvailable;
+            var upscaler = Dropdown("ui.settings.upscaler", Texts(upscalerKeys), available ? data.upscaler : 0, i => { data.upscaler = i; ApplyGraphics(); RefreshScaling(); });
+            upscaler.SetEnabled(available);
+            if (!available) Note("ui.settings.dlss_unavailable");
+            renderScaleRow = Slider("ui.settings.render_scale", data.renderScale, runtime.minRenderScale, 1f, v => Mathf.RoundToInt(v * 100f) + "%", v => { data.renderScale = v; ApplyGraphics(); });
+            var aa = new List<string>(config.antialiasingOptions);
+            aa[0] = config.Text("ui.settings.aa_off");
+            antialiasingRow = Dropdown("ui.settings.aa", aa, data.antialiasing, i => { data.antialiasing = i; ApplyGraphics(); });
+            RefreshScaling();
+
+            Section("ui.settings.section.textures");
+            Dropdown("ui.settings.textures", Texts("ui.textures.full", "ui.textures.half", "ui.textures.quarter"), data.textureQuality, i => { data.textureQuality = i; ApplyGraphics(); });
+            Dropdown("ui.settings.anisotropic", Texts("ui.aniso.off", "ui.aniso.per_texture", "ui.aniso.forced"), data.anisotropic, i => { data.anisotropic = i; ApplyGraphics(); });
+
+            Section("ui.settings.section.effects");
+            Toggle("ui.settings.ssao", data.ambientOcclusion, v => { data.ambientOcclusion = v; ApplyGraphics(); });
+            Toggle("ui.settings.ssr", data.reflections, v => { data.reflections = v; ApplyGraphics(); });
+            Toggle("ui.settings.ssgi", data.globalIllumination, v => { data.globalIllumination = v; ApplyGraphics(); });
+            Toggle("ui.settings.contact_shadows", data.contactShadows, v => { data.contactShadows = v; ApplyGraphics(); });
+            Toggle("ui.settings.volumetrics", data.volumetrics, v => { data.volumetrics = v; ApplyGraphics(); });
+            Toggle("ui.settings.clouds", data.volumetricClouds, v => { data.volumetricClouds = v; ApplyGraphics(); });
+            Toggle("ui.settings.bloom", data.bloom, v => { data.bloom = v; ApplyGraphics(); });
+            Toggle("ui.settings.motion_blur", data.motionBlur, v => { data.motionBlur = v; ApplyGraphics(); });
+            Toggle("ui.settings.dof", data.depthOfField, v => { data.depthOfField = v; ApplyGraphics(); });
+            Note("ui.settings.effects_note");
+        }
+
+        private void ApplyGraphics() => settings.Apply(true);
+
+        private void RefreshScaling()
+        {
+            bool dlss = settings.UpscalerAvailable && settings.Data.upscaler > 0;
+            renderScaleRow?.SetEnabled(!dlss);
+            antialiasingRow?.SetEnabled(!dlss);
+            status.text = dlss ? config.Text("ui.settings.dlss_active") : "";
         }
 
         private void ApplyVideo(SettingsData draft)
@@ -224,11 +304,8 @@ namespace ShadowTan.UI
         {
             to.resolution = from.resolution;
             to.fullscreenMode = from.fullscreenMode;
-            to.quality = from.quality;
             to.vsync = from.vsync;
             to.frameRate = from.frameRate;
-            to.antialiasing = from.antialiasing;
-            to.brightness = from.brightness;
         }
 
         private async void ResetAll()
@@ -252,10 +329,23 @@ namespace ShadowTan.UI
             {
                 settings.Apply();
                 await settings.SaveAsync();
-                if (!disposed) host.Router.Pop();
+                if (!disposed) { status.text = ""; host.Router.Pop(); }
             }
             catch (Exception error) { Report(error); }
             finally { saving = false; }
+        }
+
+        private List<string> Texts(params string[] keys)
+        {
+            var list = new List<string>();
+            foreach (string key in keys) list.Add(config.Text(key));
+            return list;
+        }
+
+        private string Optional(string key, string fallback)
+        {
+            string text = config.Text(key);
+            return text == key ? fallback : text;
         }
 
         private VisualElement Row(string text, bool localized = true)
@@ -263,7 +353,7 @@ namespace ShadowTan.UI
             var row = new VisualElement();
             row.AddToClassList("settings-row");
             row.style.minHeight = config.fieldHeight;
-            row.style.marginBottom = config.buttonGap;
+            row.style.marginBottom = config.rowGap;
             var label = new Label(localized ? config.Text(text) : text);
             label.style.width = config.fieldLabelWidth;
             label.style.fontSize = config.tabFontSize;
@@ -273,44 +363,76 @@ namespace ShadowTan.UI
             return row;
         }
 
-        private void Slider(string key, float value, float min, float max, Action<float> changed)
+        // Подсветка строки и прокрутка к ней при фокусе с клавиатуры или геймпада.
+        private void Track(VisualElement row, VisualElement control)
         {
-            var slider = new Slider(min, max) { value = value, showInputField = true };
-            slider.RegisterValueChangedCallback(evt => changed(evt.newValue));
-            Row(key).Add(slider);
-            StyleControl(slider);
+            control.RegisterCallback<FocusInEvent>(_ =>
+            {
+                row.AddToClassList("settings-row--focused");
+                content.ScrollTo(row);
+                Services.Get<IAudioService>().Hover();
+            });
+            control.RegisterCallback<FocusOutEvent>(_ => row.RemoveFromClassList("settings-row--focused"));
+            row.RegisterCallback<PointerEnterEvent>(_ => { if (row.enabledInHierarchy) control.Focus(); });
         }
 
-        private void Toggle(string key, bool value, Action<bool> changed)
+        private VisualElement Percent(string key, float value, Action<float> changed) =>
+            Slider(key, value, 0f, 1f, v => Mathf.RoundToInt(v * 100f) + "%", changed);
+
+        private VisualElement Slider(string key, float value, float min, float max, Func<float, string> format, Action<float> changed)
         {
+            var row = Row(key);
+            var slider = new Slider(min, max) { value = Mathf.Clamp(value, min, max), pageSize = (max - min) / 20f };
+            var display = new Label(format(slider.value));
+            display.AddToClassList("settings-value");
+            display.style.fontSize = config.tabFontSize;
+            slider.RegisterValueChangedCallback(evt => { display.text = format(evt.newValue); changed(evt.newValue); });
+            row.Add(slider);
+            row.Add(display);
+            StyleControl(row, slider);
+            return row;
+        }
+
+        private VisualElement Toggle(string key, bool value, Action<bool> changed)
+        {
+            var row = Row(key);
             var toggle = new Toggle { value = value };
             toggle.RegisterValueChangedCallback(evt => changed(evt.newValue));
-            Row(key).Add(toggle);
-            StyleControl(toggle);
+            row.Add(toggle);
+            StyleControl(row, toggle);
+            row.RegisterCallback<ClickEvent>(evt => { if (evt.target == row || evt.target is Label) toggle.value = !toggle.value; });
+            return row;
         }
 
-        private void Dropdown(string key, List<string> choices, int selected, Action<int> changed)
+        private VisualElement Dropdown(string key, List<string> choices, int selected, Action<int> changed)
         {
+            var row = Row(key);
             var dropdown = new DropdownField(choices, Mathf.Clamp(selected, 0, choices.Count - 1));
             dropdown.RegisterValueChangedCallback(_ => changed(dropdown.index));
-            Row(key).Add(dropdown);
-            StyleControl(dropdown);
+            row.Add(dropdown);
+            StyleControl(row, dropdown);
+            return row;
         }
 
-        private void StyleControl(VisualElement control)
+        private void StyleControl(VisualElement row, VisualElement control)
         {
             control.style.fontSize = config.tabFontSize;
             control.style.color = config.textColor;
-            control.RegisterCallback<FocusInEvent>(_ => Services.Get<IAudioService>().Hover());
-            foreach (var element in control.Query<VisualElement>(className: "unity-base-field__input").ToList()) element.style.backgroundColor = config.fieldBackground;
+            Track(row, control);
+        }
+
+        private void Section(string key)
+        {
+            var label = new Label(config.Text(key).ToUpperInvariant());
+            label.AddToClassList("settings-section");
+            content.Add(label);
         }
 
         private void Note(string key)
         {
             var label = new Label(config.Text(key));
+            label.AddToClassList("settings-note");
             label.style.fontSize = config.captionFontSize;
-            label.style.color = config.dimColor;
-            label.style.whiteSpace = WhiteSpace.Normal;
             label.style.marginTop = label.style.marginBottom = config.buttonGap;
             content.Add(label);
         }

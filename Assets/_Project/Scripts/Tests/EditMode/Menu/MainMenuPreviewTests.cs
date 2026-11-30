@@ -55,15 +55,14 @@ namespace ShadowTan.Tests
         }
 
         [Test]
-        public void BackdropHasSlowOrbitAndValidGeometry()
+        public void BackdropOrbitsStationWithSpaceProfiles()
         {
             var config = AssetDatabase.LoadAssetAtPath<MenuBackdropConfig>(Folder + "MenuBackdrop.asset");
             Assert.That(config.orbitSeconds, Is.Positive);
-            Assert.That(config.sphereRadius, Is.GreaterThan(config.ringThickness));
-            Assert.That(config.ringSegments, Is.GreaterThan(2));
-            Assert.That(config.tubeSegments, Is.GreaterThan(2));
-            Assert.That(config.ringAngles, Is.Not.Empty);
-            Assert.That(config.starCount, Is.Positive);
+            Assert.That((config.cameraPosition - config.cameraTarget).magnitude, Is.GreaterThan(config.nearClip));
+            Assert.That(config.farClip, Is.GreaterThan((config.cameraPosition - config.cameraTarget).magnitude));
+            Assert.That(config.atmosphere, Is.Not.Null);
+            Assert.That(config.skyLighting, Is.Not.Null);
         }
     }
 }

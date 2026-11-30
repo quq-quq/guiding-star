@@ -12,5 +12,5 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d1155ed9943894c43a79e6dbd58ff4d3, type: 3}
   m_Name: Cue_MenuMusic
   m_EditorClassIdentifier: ShadowTan.Core::ShadowTan.Core.Audio.AudioCue
-  clip: {fileID: 8300000, guid: 8aa864f9d8cc14bfc922bc540cbbabd9, type: 3}
+  clip: {fileID: 8300000, guid: b0090ceb13a55fd45ab73d54719161b8, type: 3}
   volume: 0.3

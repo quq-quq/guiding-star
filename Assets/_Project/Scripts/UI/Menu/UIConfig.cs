@@ -11,6 +11,7 @@ namespace ShadowTan.UI
         public VisualTreeAsset mainMenu;
         public StyleSheet activeTheme;
         public Texture2D logo;
+        [Tooltip("Горизонтальное затемнение под колонкой меню; генерирует MainMenuBuilder")] public Texture2D leftShade;
         public Font bodyFont;
         public LoadingCoverConfig loadingCover;
         public string firstScene = "Slideshow_Qinglong";
@@ -106,7 +107,60 @@ namespace ShadowTan.UI
             new UIString("ui.input.up", "вперёд", "forward"),
             new UIString("ui.input.down", "назад", "backward"),
             new UIString("ui.input.left", "влево", "left"),
-            new UIString("ui.input.right", "вправо", "right")
+            new UIString("ui.input.right", "вправо", "right"),
+            new UIString("ui.main.hint", "ENTER — ВЫБРАТЬ · ESC — НАЗАД", "ENTER — SELECT · ESC — BACK"),
+            new UIString("ui.main.version", "ВЕРСИЯ {0}", "VERSION {0}"),
+            new UIString("ui.save.meta", "{0} · {1} · {2}", "{0} · {1} · {2}"),
+            new UIString("ui.save.hours", "{0} ч {1:00} мин", "{0} h {1:00} min"),
+            new UIString("ui.save.minutes", "{0} мин", "{0} min"),
+            new UIString("ui.save.start", "Начало пути", "Beginning"),
+            new UIString("ui.season.spring", "Весна", "Spring"),
+            new UIString("ui.season.summer", "Лето", "Summer"),
+            new UIString("ui.season.autumn", "Осень", "Autumn"),
+            new UIString("ui.season.winter", "Зима", "Winter"),
+            new UIString("ui.settings.display", "Экран", "Display"),
+            new UIString("ui.settings.graphics", "Графика", "Graphics"),
+            new UIString("ui.settings.window", "Режим окна", "Window mode"),
+            new UIString("ui.window.exclusive", "Полноэкранный", "Fullscreen"),
+            new UIString("ui.window.borderless", "Окно без рамок", "Borderless"),
+            new UIString("ui.window.windowed", "В окне", "Windowed"),
+            new UIString("ui.settings.section.image", "Изображение", "Image"),
+            new UIString("ui.settings.section.quality", "Качество", "Quality"),
+            new UIString("ui.settings.preset", "Пресет качества", "Quality preset"),
+            new UIString("ui.quality.High Fidelity", "Высокое", "High"),
+            new UIString("ui.quality.Balanced", "Сбалансированное", "Balanced"),
+            new UIString("ui.quality.Performant", "Производительное", "Performance"),
+            new UIString("ui.settings.section.scaling", "Разрешение рендера", "Render resolution"),
+            new UIString("ui.settings.upscaler", "NVIDIA DLSS", "NVIDIA DLSS"),
+            new UIString("ui.upscaler.off", "Выключено", "Off"),
+            new UIString("ui.upscaler.dlaa", "DLAA — родное разрешение", "DLAA — native resolution"),
+            new UIString("ui.upscaler.quality", "Качество", "Quality"),
+            new UIString("ui.upscaler.balanced", "Баланс", "Balanced"),
+            new UIString("ui.upscaler.performance", "Производительность", "Performance"),
+            new UIString("ui.upscaler.ultra", "Ультрапроизводительность", "Ultra performance"),
+            new UIString("ui.settings.dlss_unavailable", "DLSS недоступен на этой системе: нужна видеокарта NVIDIA RTX.", "DLSS is unavailable on this system: an NVIDIA RTX GPU is required."),
+            new UIString("ui.settings.dlss_active", "DLSS сам выбирает разрешение рендера и заменяет сглаживание.", "DLSS picks the render resolution and replaces anti-aliasing."),
+            new UIString("ui.settings.render_scale", "Масштаб рендера", "Render scale"),
+            new UIString("ui.settings.section.textures", "Текстуры", "Textures"),
+            new UIString("ui.settings.textures", "Качество текстур", "Texture quality"),
+            new UIString("ui.textures.full", "Высокое", "High"),
+            new UIString("ui.textures.half", "Среднее", "Medium"),
+            new UIString("ui.textures.quarter", "Низкое", "Low"),
+            new UIString("ui.settings.anisotropic", "Анизотропная фильтрация", "Anisotropic filtering"),
+            new UIString("ui.aniso.off", "Выключена", "Off"),
+            new UIString("ui.aniso.per_texture", "По текстурам", "Per texture"),
+            new UIString("ui.aniso.forced", "Везде", "Forced"),
+            new UIString("ui.settings.section.effects", "Эффекты", "Effects"),
+            new UIString("ui.settings.ssao", "Фоновое затенение (SSAO)", "Ambient occlusion (SSAO)"),
+            new UIString("ui.settings.ssr", "Экранные отражения (SSR)", "Screen-space reflections"),
+            new UIString("ui.settings.ssgi", "Глобальное освещение (SSGI)", "Global illumination (SSGI)"),
+            new UIString("ui.settings.contact_shadows", "Контактные тени", "Contact shadows"),
+            new UIString("ui.settings.volumetrics", "Объёмный свет и туман", "Volumetric light and fog"),
+            new UIString("ui.settings.clouds", "Объёмные облака", "Volumetric clouds"),
+            new UIString("ui.settings.bloom", "Свечение (Bloom)", "Bloom"),
+            new UIString("ui.settings.motion_blur", "Размытие в движении", "Motion blur"),
+            new UIString("ui.settings.dof", "Глубина резкости", "Depth of field"),
+            new UIString("ui.settings.effects_note", "Переключатели только выключают эффекты: то, чего нет в выбранном пресете, они не включат.", "These switches only turn effects off: they cannot enable what the selected preset lacks.")
         };
 
         [Header("Панели настроек и подтверждения")]
@@ -121,6 +175,19 @@ namespace ShadowTan.UI
         [Tbd] public float videoConfirmSeconds = 15f;
         [Tbd] public float cancelDebounceSeconds = 0.2f;
         [Tbd] public Color fieldBackground = new Color(0.08f, 0.09f, 0.12f, 1f);
+        [Tbd, Tooltip("Затемнение под окном настроек: станция остаётся видна")] public Color overlayBackground = new Color(0.008f, 0.016f, 0.035f, 0.55f);
+        [Tbd] public Color cardBackground = new Color(0.016f, 0.024f, 0.045f, 0.985f);
+        [Tbd] public Color cardBorder = new Color(0.77f, 0.62f, 0.37f, 0.22f);
+        [Tbd] public float settingsTitleSpace = 18f;
+        [Tbd] public float rowGap = 2f;
+        [Tbd, Tooltip("Сдвиг текста кнопки в фокусе, px")] public float focusShift = 10f;
+        [Tbd] public float menuLetterSpacing = 4f;
+        [Tbd] public float markerSize = 7f;
+        [Tbd] public float cornerSize = 18f;
+        [Tbd] public float cornerWidth = 2f;
+        [Tbd, Tooltip("Задержка между появлением пунктов меню, с")] public float buttonStagger = 0.09f;
+        [Tbd, Tooltip("Ширина затемнения слева, % экрана")] public float leftShadeWidthPercent = 48f;
+        [Tbd] public Color leftShadeColor = new Color(0.004f, 0.008f, 0.02f, 0.85f);
         public string[] languageOptions = { "Русский", "English" };
         public string[] antialiasingOptions = { "", "FXAA", "SMAA", "TAA" };
 

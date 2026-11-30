@@ -42,6 +42,19 @@ MonoBehaviour:
     textSize: 0
     inputHints: 0
     locale: ru
+    upscaler: 0
+    renderScale: 1
+    textureQuality: 0
+    anisotropic: 1
+    ambientOcclusion: 1
+    reflections: 1
+    globalIllumination: 1
+    contactShadows: 1
+    volumetrics: 1
+    volumetricClouds: 1
+    bloom: 1
+    motionBlur: 1
+    depthOfField: 1
   mixer: {fileID: 24100000, guid: 900df57a562bb4a058394f8759d16094, type: 2}
   musicGroup: {fileID: 7492795544114853048, guid: 900df57a562bb4a058394f8759d16094, type: 2}
   effectsGroup: {fileID: 6563635104617085724, guid: 900df57a562bb4a058394f8759d16094, type: 2}
@@ -50,6 +63,7 @@ MonoBehaviour:
   menuFadeSeconds: 0.7
   minSensitivity: 0.1
   maxSensitivity: 3
+  minRenderScale: 0.5
   rebindTimeout: 12
   rebindMatchWait: 0.1
   audioScanSeconds: 1

@@ -6,7 +6,10 @@
 .divider { align-self: center; }
 Button { border-width: 0; border-radius: 0; -unity-text-align: middle-left; -unity-font-style: normal; }
 Button:focus { border-top-width: 0; border-right-width: 0; border-bottom-width: 0; }
-.footer { position: absolute; flex-direction: row; justify-content: space-between; }
+.footer { position: absolute; flex-direction: row; justify-content: space-between; align-items: flex-end; }
+.footer-right { flex-direction: row; }
+.footer-right > Label { margin-left: 28px; }
+.save-info { margin-top: -4px; margin-bottom: 10px; white-space: nowrap; }
 .modal { position: absolute; left: 0; right: 0; top: 0; bottom: 0; align-items: center; justify-content: center; }
 .preview-text { white-space: normal; }
 .settings-overlay { position: absolute; left: 0; right: 0; top: 0; bottom: 0; align-items: center; justify-content: center; }
