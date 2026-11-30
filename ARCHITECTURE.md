@@ -325,6 +325,7 @@ GDD-файлы рекомендуется хранить в `Docs/GDD/` (вне 
 | Профилирование | Memory Profiler (по необходимости) | |
 | Мост к ИИ | Unity MCP (`com.coplaydev.unity-mcp`) | Нейросеть создаёт и правит сцены, префабы, ассеты через редактор. Второй MCP-мост не ставится |
 | Импорт glTF | Unity glTFast (`com.unity.cloud.gltfast` 6.21.0) | Импорт `.glb` в редакторе: модель МКС (§13.5). `.glb` хранится в Git LFS |
+| DLSS | Встроенный модуль NVIDIA (`com.unity.modules.nvidia` 1.0.0) | DLSS/DLAA в HDRP (§20.3.3). Только HDRP: при переходе на URP (ADR-014) пункт придётся пересмотреть |
 
 Addressables на старте не используются (ADR-005).
 
@@ -628,7 +629,7 @@ Assets/_Project/
 | 9–10 | `Winter_Gameplay`, `Winter_Art` | Зима | так же | |
 | — | `Scenes/Dev/Sandbox_*` | Песочницы для прототипов (не в сборке) | Вручную | |
 | 9–12 (сейчас) | `_Game/Scenes/Space_After{Qinglong,Zhuque,Baihu,Xuanwu}` | Космос с МКС после каждого босса (§13.5) | После победы, под белой заливкой | До подлёта к МКС |
-| 0 (сейчас) | `_Project/Scenes/01_MainMenu` | Заглушка главного меню (`MainMenuStub`): «Новая игра», «Выход» | Первая при старте; после финала (§19.6) | В меню |
+| 0 (сейчас) | `_Project/Scenes/01_MainMenu` | Визуальный этап настоящего меню (`MainMenuScreen`, UI Toolkit); старый `MainMenuStub` отключён | Первая при старте; после финала (§19.6) | В меню |
 
 В редакторе при нажатии Play в любой сцене `EditorBootstrapper` (§25.3) сначала поднимает `00_Boot`, а затем возвращает открытую сцену как активную. Поэтому любую сцену можно тестировать напрямую.
 
@@ -837,6 +838,7 @@ EventBus — типизированная шина
 | Flow | `SceneLoadStarted` | сцена | SceneService | Debug |
 | Flow | `SceneLoadCompleted` | сцена | SceneService | World (применить состояние), Debug |
 | Flow | `NewGameStarted` | — | GameFlow | Progression, Save |
+| Flow (текущий срез) | `RestoreCheckpointRequested` | `SaveData` | GameFlow под заливкой | MenuLegacyBridge: позиция и состояние побеждённого сезона |
 | Flow | `SeasonEntered` | сезон, состояние мира | GameFlow | Audio, Atmosphere, Encounter |
 | Flow | `HubEntered` | откуда (сезон или ничего) | GameFlow | Progression, Narrative, Audio |
 | Player | `PlayerSpawned` | позиция, поворот | Player | Camera, Encounters, Debug |
@@ -3805,6 +3807,20 @@ TransitionService.выполнитьПодЗаливкой(профиль, ра�
 
 Фон — сцена `01_MainMenu` (TBD: вид Перекрёстка или нейтральный фон).
 
+**В работе, 30.11.2026 — промежуточная реализация, вид согласован автором.** `Scripts/UI/Menu/MainMenuScreen` + `UI/Screens/MainMenu.uxml`, тема `UI/Themes/Theme_Default.uss`, базовая runtime-тема `MenuRuntime.tss`. `Data/UI/Menu/UIConfig` хранит ссылки, композицию, цвета и локализованные таблицы строк с ключами `ui.*` (Unity Localization пока не установлен). Небольшой исходный PNG без изменения пикселей импортирован в `Art/UI/Menu/Logo.png`, альфа сохранена, показ `scale-to-fit`.
+
+**Фон (30.11.2026, решение автора) — МКС в космосе.** Небесная сфера убрана из сцены (её ассеты `Art/UI/Menu/Armillary*`, `Starfield`, `M_Armillary/M_Stars/M_Pole` больше не используются). Билдер ставит в `01_MainMenu` модель NASA `Art/Space/ISS/ISS_stationary.glb` с теми же HDRP-материалами, что делает `SpaceSceneBuilder` (без коллайдеров), свет как в космических сценах (солнце 120 000 лк, заливка снизу, встречная) и два готовых профиля: `Art/Space/Space atmosphere Space_AfterXuanwu` (HDRI-туманность без созвездий, EV 15) и `Sky lighting Space_AfterXuanwu` на слое `SkyLighting`. Поверх — `Data/UI/Menu/MenuVolume` (виньетка, bloom; DoF и экспозиция выключены). `MainMenuBackdrop` облетает станцию по немасштабированному времени (полный круг `orbitSeconds` = 360 с) с медленным покачиванием высоты; физическая камера со сдвигом объектива (`lensShift`) держит станцию справа от колонки меню на всех углах. Все числа — `Data/UI/Menu/MenuBackdrop` `[Tbd]`. Если космические сцены не собраны, билдер падает с понятной ошибкой. Музыка меню — `Audio/Menu/Music_ReverseDance.mp3` (трек автора, Streaming/Vorbis) в `Cue_MenuMusic`; синтезированный `Menu_CelestialRest.wav` остался в папке.
+
+**Оформление.** Пункты меню — капителью с разрядкой; у пункта в фокусе — ромб-маркер, сдвиг и акцентный цвет, без заливки; пункты выезжают по очереди при открытии (`buttonStagger`). Слева — затемнение `Art/UI/Menu/LeftShade.png` (генерирует билдер). Под «Продолжить» — сезон, время в игре и дата записи. В подвале — подсказка Enter/Esc и `Application.version`. Окна настроек и подтверждений — непрозрачная карточка с тонкой рамкой и золотыми уголками (`MenuDecor`), кнопки подвала — в обводке. Скины ползунков, переключателей, списков и прокрутки — `UI/Themes/Theme_Controls.uss`, подключён в `MenuRuntime.tss` (иначе всплывающие списки остаются в стандартной теме). Цвета там продублированы из `UIConfig` — менять в обоих местах.
+
+Редакторская сборка: `ShadowTan/Setup/UI/Build Main Menu`; работает только в `01_MainMenu`, не сохраняет другие сцены. Тесты: `Scripts/Tests/EditMode/Menu` (5/5, 30.11.2026). Скриншоты: `Captures/MainMenu/main-menu-iss*.png`, `settings-*.png`, `main-menu-continue.png`.
+
+Добавлены `UIRouter`, `SettingsScreen`, модальные подтверждения, разделы звука/управления/клавиатуры/геймпада/видео и возврат видеонастроек по тайм-ауту. `Scripts/Flow/BootInstaller` поднимает сервисы из `Resources/MenuServices` перед загрузкой сцены; это адаптер к текущему срезу, а не перевод всего проекта на целевую сцену `00_Boot`. `GameFlow`, `SettingsService`, `InputBindingService`, `AudioService` связаны с UI через контракты `Core/Contracts`. `Scripts/Integration/MenuLegacyBridge` (Assembly-CSharp) связывает текущие сезонные события и контроллеры с сервисами без изменений игровых сцен. Для MotionLabGuardian добавлен сохраняемый Input Actions asset `Settings/Input/MenuHeroine.inputactions`; старый прямой ввод остаётся fallback при отсутствии сервиса. `Audio/Menu` содержит собственный синтезированный спокойный эмбиент, два UI-звука, `AudioCue` и микшер; сборка через редактор не перезаписывает существующие дорожки.
+
+«Новая игра» сохраняет выбор стартовой сцены через `VerticalSliceFlowConfig`, без изменения вступления. Автор выбрал один слот и автосейв после босса. Реализация также фиксирует точку при входе в сцену и завершённый сюжетный бит при выходе из слайд-шоу; удары внутри боя не сохраняются. Для продолжения в побеждённом сезоне добавлены `RestoreDefeatedState` без повторной публикации победы. Настройки сохраняются отдельно; настройки паузы используют тот же сервис. DLSS не подключён: пакет NVIDIA отсутствует, пункт сообщает об отсутствии поддержки.
+
+**Статус проверки (30.11.2026).** Проверено в Play Mode через MCP: «Новая игра» пишет `save.json` с точкой входа в `Spring_Qinglong`; выход в меню (`GameFlow.ReturnToMenu`) дописывает время в игре, не трогая точку; «Продолжить» активна, под ней строка сохранения; «Продолжить» грузит сцену и ставит героиню в сохранённую позицию; ошибок в консоли нет. Не проверено руками: переназначение клавиш с реального устройства, перезапуск сборки, автосейв после победы над боссом.
+
 #### 20.3.2 `PauseScreen` (`Pause.uxml`)
 
 | Элемент | Действие |
@@ -3855,6 +3871,15 @@ TransitionService.выполнитьПодЗаливкой(профиль, ра�
 | Язык | Язык | Список (ru, en) | системный, иначе ru |
 
 Изменения применяются сразу; сохраняются при выходе из экрана.
+
+**Реализация (30.11.2026).** Вкладки `SettingsScreen`: Звук · Управление (чувствительность, инверсия, язык) · Клавиатура · Геймпад · Экран · Графика. «Доступность» не сделана: у её полей в `SettingsData` (`cameraShake`, `subtitles`, `textSize`, `inputHints`) пока нет потребителей в игре.
+
+- **Экран:** разрешение, режим окна (полноэкранный / окно без рамок / в окне — `FullScreenMode` 0/1/3), вертикальная синхронизация, лимит кадров — через «Применить» с автооткатом через `videoConfirmSeconds`; яркость — сразу. Клавиши показываются по физической клавише (`InputControlPath.ToHumanReadableString`), не по раскладке ОС.
+- **Графика** (применяется сразу, видно на фоне меню): пресет качества (уровни `QualitySettings`), NVIDIA DLSS (выкл. / DLAA / Качество / Баланс / Производительность / Ультрапроизводительность), масштаб рендера 50–100 % (когда DLSS выключен), сглаживание (когда DLSS выключен — DLSS его заменяет), качество текстур (`globalTextureMipmapLimit`), анизотропия, и переключатели SSAO, SSR, SSGI, контактных теней, объёмного света/тумана, объёмных облаков, bloom, размытия в движении, глубины резкости. Переключатели — это `FrameSettings` камеры (`customRenderingSettings` + маска только этих полей), поэтому они могут лишь выключить то, что поддерживает HDRP-ассет пресета.
+- **Как применяется** (`Flow/SettingsService`): на каждой камере с `HDAdditionalCameraData` — при загрузке сцены, при изменении и раз в `audioScanSeconds` (камеры, включённые позже). Масштаб рендера — `DynamicResolutionHandler.SetDynamicResScaler` в процентах. DLSS: `allowDeepLearningSuperSampling`, своё качество на камере, оптимальные настройки NVIDIA. `UpscalerAvailable` = `HDDynamicResolutionPlatformCapabilities.DLSSDetected` и DLSS в списке апскейлеров текущего HDRP-ассета; иначе пункт заблокирован с пояснением.
+- **HDRP-ассеты** (`Assets/Settings/HDRP *.asset`) настраивает меню `ShadowTan/Setup/Graphics/Enable Dynamic Resolution And DLSS` (`Editor/UI/UpscalingSetup`): динамическое разрешение вкл., `minPercentage` 50, mip bias, апскейлер — только `DLSS` (STP в списке перехватывал бы сглаживание и без DLSS), пространственный фильтр для масштаба рендера — FSR 1.0. Определение `ENABLE_NVIDIA_MODULE` в `ShadowTan.Flow.asmdef` (versionDefines), как в HDRP.
+- Новые поля `SettingsData` добавлены со значениями по умолчанию, версия файла осталась 1: старые `settings.json` читаются без миграции.
+- **Пользовательские custom pass и масштаб рендера.** Полноэкранный проход после постобработки должен копировать кадр пиксель в пиксель в RTHandle без динамического масштаба, а не через `HDUtils.BlitCameraTexture` в масштабируемую текстуру: с DLSS буфер после постобработки полноразмерный, и такая копия даёт картинку ~60 % в левом нижнем углу. Так исправлен `Spring/SpringHuePass` (`Spring_Qinglong`, `Autumn_Gameplay`): проход 1 шейдера `SpringHueSaturation` — копия через `LOAD`, проход 0 — грейдинг.
 
 #### 20.3.4 `SlideshowScreen` (`Slideshow.uxml`)
 
@@ -4122,6 +4147,8 @@ TransitionService.выполнитьПодЗаливкой(профиль, ра�
 ### 23.6 Формат
 
 **SaveData** — файл `Application.persistentDataPath/save.json`
+
+**Реализация в работе:** `Scripts/Core/Save/JsonSaveService`, `SaveData`, `CheckpointData`, `SaveMigrator`; версия формата повышена до 2. К полям v1 добавлен `checkpoint` (`sceneId`, `hasTransform`, `position`, `rotation`). Миграция v1 → v2 создаёт пустую точку; `GameFlow` выбирает сцену по `currentSeasonId`. Запись сериализуется на главном потоке, затем выполняется через очередь фоновых операций, временный файл и `File.Replace` с `.bak`. При выходе в меню и при закрытии игры вне меню `GameFlow` дописывает `playTimeSeconds`/`updatedAt`, точку не меняя. Новая игра → выход → «Продолжить» проверены в Play Mode (§20.3.1).
 
 | Поле | Что это |
 |---|---|

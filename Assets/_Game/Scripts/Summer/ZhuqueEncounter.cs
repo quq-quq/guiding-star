@@ -1011,6 +1011,18 @@ namespace TanShadow.Summer
             Defeated?.Invoke();
         }
 
+        public void RestoreDefeatedState()
+        {
+            Release();
+            throwing = false;
+            Cuts = 4;
+            Detection = 0f;
+            Enter(ZhuqueState.Defeated);
+            if (bird != null) bird.gameObject.SetActive(false);
+            if (lava != null) { lava.SetDry(); lava.HazardArmed = false; }
+            if (world != null) world.ApplyDead();
+        }
+
         // ---------------- Смерть и сброс ----------------
 
         void OnHeroBurned()

@@ -24,8 +24,10 @@ namespace TanShadow.Spring
         {
             if (!hueShader) return;
             material = CoreUtils.CreateEngineMaterial(hueShader);
+            // Без динамического масштаба: копия всегда покрывает весь буфер камеры. С DLSS буфер после
+            // постобработки полноразмерный, а масштабируемая копия была бы меньше — кадр съезжал в угол.
             source = RTHandles.Alloc(Vector2.one, TextureXR.slices, dimension: TextureXR.dimension,
-                colorFormat: GraphicsFormat.R16G16B16A16_SFloat, useDynamicScale: true, name: "Spring color before hue grading");
+                colorFormat: GraphicsFormat.R16G16B16A16_SFloat, useDynamicScale: false, name: "Spring color before hue grading");
         }
 
         protected override void Execute(CustomPassContext ctx)
@@ -36,9 +38,10 @@ namespace TanShadow.Spring
                 return;
             if (camera.cameraType != CameraType.Game && camera.cameraType != CameraType.SceneView)
                 return;
-            HDUtils.BlitCameraTexture(ctx.cmd, ctx.cameraColorBuffer, source);
+            ctx.propertyBlock.SetTexture("_SpringHueCopySource", ctx.cameraColorBuffer);
+            HDUtils.DrawFullScreen(ctx.cmd, material, source, ctx.propertyBlock, 1);
             ctx.propertyBlock.SetTexture("_SpringHueSource", source);
-            HDUtils.DrawFullScreen(ctx.cmd, material, ctx.cameraColorBuffer, ctx.propertyBlock);
+            HDUtils.DrawFullScreen(ctx.cmd, material, ctx.cameraColorBuffer, ctx.propertyBlock, 0);
         }
 
         protected override void Cleanup()

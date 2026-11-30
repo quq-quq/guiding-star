@@ -1,0 +1,121 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bc7c681cc1dbc4e1985ffc7ad90393df, type: 3}
+  m_Name: MenuServices
+  m_EditorClassIdentifier: ShadowTan.Flow::ShadowTan.Flow.FlowConfig
+  menuScene: 01_MainMenu
+  firstScene: Slideshow_Qinglong
+  loadingCover: {fileID: 11400000, guid: 864ed0203166ab9458aaf3b55b25a216, type: 2}
+  heroineInput: {fileID: -944628639613478452, guid: 139274f4ba6a24b6e993de450f60346d, type: 3}
+  legacyInputs:
+  - {fileID: -944628639613478452, guid: acb38da87bc897c4284d5f3cd44c24f0, type: 3}
+  - {fileID: -944628639613478452, guid: 9471b0ea5cf298a41b4a99e58d72a78c, type: 3}
+  defaults:
+    version: 1
+    volumeMaster: 1
+    volumeMusic: 0.8
+    volumeAmbience: 1
+    volumeSfx: 1
+    volumeUi: 0.8
+    lookSensitivityMouse: 1
+    lookSensitivityPad: 1
+    invertY: 0
+    bindingOverrides: 
+    resolution: 
+    fullscreenMode: 1
+    vsync: 1
+    quality: -1
+    frameRate: -1
+    antialiasing: 3
+    brightness: 0.5
+    cameraShake: 1
+    subtitles: 1
+    textSize: 0
+    inputHints: 0
+    locale: ru
+    upscaler: 0
+    renderScale: 1
+    textureQuality: 0
+    anisotropic: 1
+    ambientOcclusion: 1
+    reflections: 1
+    globalIllumination: 1
+    contactShadows: 1
+    volumetrics: 1
+    volumetricClouds: 1
+    bloom: 1
+    motionBlur: 1
+    depthOfField: 1
+  mixer: {fileID: 24100000, guid: 900df57a562bb4a058394f8759d16094, type: 2}
+  musicGroup: {fileID: 7492795544114853048, guid: 900df57a562bb4a058394f8759d16094, type: 2}
+  effectsGroup: {fileID: 6563635104617085724, guid: 900df57a562bb4a058394f8759d16094, type: 2}
+  uiGroup: {fileID: 1581657221159995514, guid: 900df57a562bb4a058394f8759d16094, type: 2}
+  ambienceGroup: {fileID: -5258302182511475951, guid: 900df57a562bb4a058394f8759d16094, type: 2}
+  menuFadeSeconds: 0.7
+  minSensitivity: 0.1
+  maxSensitivity: 3
+  minRenderScale: 0.5
+  rebindTimeout: 12
+  rebindMatchWait: 0.1
+  audioScanSeconds: 1
+  muteDecibels: -80
+  audioLogFactor: 20
+  brightnessStops: 4
+  settingsVolumePriority: 100
+  analogWalkThreshold: 0.55
+  activeStickThreshold: 0.02
+  seasonIds:
+  - spring
+  - summer
+  - autumn
+  - winter
+  seasonScenes:
+  - Spring_Qinglong
+  - Summer_Zhuque_01_Dry
+  - Autumn_Baihu
+  - Winter_Xuanwu
+  storyScenes:
+  - Slideshow_Qinglong
+  - Slideshow_Zhuque
+  - Slideshow_Baihu
+  - Slideshow_Xuanwu
+  - Slideshow_Finale
+  storyBeatIds:
+  - intro
+  - after_spring
+  - after_summer
+  - after_autumn
+  - after_winter
+  frameRateOptions: ffffffff1e0000003c0000007800000090000000i
+  menuMusic: {fileID: 11400000, guid: f609835b14dd94fb9b050f11f8bb376b, type: 2}
+  hoverSound: {fileID: 11400000, guid: 5d766e68f09314f5d82102f901a91869, type: 2}
+  clickSound: {fileID: 11400000, guid: f303d0fa9507c48118d765535ff8d2c0, type: 2}
+  musicVolume: 0.3
+  hoverVolume: 0.18
+  clickVolume: 0.22
+  musicFadeSeconds: 1.5
+  audioSampleRate: 22050
+  ambientSeconds: 64
+  ambientFrequencies:
+  - 73.416
+  - 110
+  - 146.832
+  - 196
+  - 220
+  ambientAmplitude: 0.11
+  bellSeconds: 8
+  bellDecay: 1.6
+  bellAmplitude: 0.08
+  hoverFrequency: 880
+  clickFrequency: 660
+  uiSoundSeconds: 0.09
+  uiSoundDecay: 55

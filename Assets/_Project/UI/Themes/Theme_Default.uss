@@ -1,0 +1,24 @@
+/* Layout only. The visual tokens are supplied by UIConfig. */
+.menu-root { flex-grow: 1; }
+.menu-column { position: absolute; top: 0; bottom: 0; justify-content: center; align-items: stretch; }
+.logo { align-self: center; -unity-background-scale-mode: scale-to-fit; }
+.caption { -unity-text-align: middle-center; white-space: nowrap; }
+.divider { align-self: center; }
+Button { border-width: 0; border-radius: 0; -unity-text-align: middle-left; -unity-font-style: normal; }
+Button:focus { border-top-width: 0; border-right-width: 0; border-bottom-width: 0; }
+.footer { position: absolute; flex-direction: row; justify-content: space-between; align-items: flex-end; }
+.footer-right { flex-direction: row; }
+.footer-right > Label { margin-left: 28px; }
+.save-info { margin-top: -4px; margin-bottom: 10px; white-space: nowrap; }
+.modal { position: absolute; left: 0; right: 0; top: 0; bottom: 0; align-items: center; justify-content: center; }
+.preview-text { white-space: normal; }
+.settings-overlay { position: absolute; left: 0; right: 0; top: 0; bottom: 0; align-items: center; justify-content: center; }
+.settings-card { max-width: 95%; }
+.settings-tabs, .settings-footer { flex-direction: row; flex-shrink: 0; }
+.settings-footer > Button, .settings-tabs > Button { flex-grow: 1; flex-basis: 0; }
+.settings-content { flex-grow: 1; flex-shrink: 1; }
+.settings-row { flex-direction: row; align-items: center; flex-shrink: 0; }
+.settings-row > Label { flex-shrink: 0; }
+.settings-row > .unity-base-field, .settings-row > Button { flex-grow: 1; flex-shrink: 1; }
+.unity-base-field { min-width: 0; }
+.unity-base-field__input { min-width: 0; }

@@ -77,8 +77,8 @@ namespace ShadowTan.Player
                 if (Cursor.lockState == CursorLockMode.Locked)
                 {
                     Vector2 motion = mouse.delta.ReadValue();
-                    yaw = Mathf.Repeat(yaw + motion.x * sensitivity, 360f);
-                    pitch = Mathf.Clamp(pitch - motion.y * sensitivity, -20f, 65f);
+                    yaw = Mathf.Repeat(yaw + motion.x * sensitivity * ShadowTan.Core.Services.PlayerSettings.MouseSensitivity, 360f);
+                    pitch = Mathf.Clamp(pitch - motion.y * sensitivity * ShadowTan.Core.Services.PlayerSettings.MouseSensitivity * ShadowTan.Core.Services.PlayerSettings.VerticalSign, -20f, 65f);
                 }
                 else if (mouse.rightButton.wasPressedThisFrame)
                     LockCursor();

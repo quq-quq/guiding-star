@@ -861,6 +861,16 @@ namespace TanShadow.Autumn
             Defeated?.Invoke();
         }
 
+        public void RestoreDefeatedState()
+        {
+            Enter(BaihuState.Defeated);
+            Aggro = 0f;
+            HideEyes(true);
+            if (monument != null) monument.SetFall(1f);
+            if (tigerBody != null) tigerBody.gameObject.SetActive(false);
+            if (world != null) world.ApplyDead();
+        }
+
         // ---------------- Помощники ----------------
 
         void Enter(BaihuState next)
