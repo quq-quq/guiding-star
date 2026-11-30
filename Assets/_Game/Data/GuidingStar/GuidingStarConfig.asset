@@ -25,6 +25,9 @@ MonoBehaviour:
   wobbleAngle: 24
   wobbleSpeed: 0.9
   appearScale: 0.2
+  companionOffset: {x: -0.32, y: 0.3, z: 0.06}
+  companionFallbackHeight: 1.75
+  anchorSmoothSeconds: 0.14
   coreColor: {r: 1, g: 1, b: 1, a: 1}
   facetLight: {r: 0.97, g: 0.985, b: 1, a: 1}
   facetShade: {r: 0.66, g: 0.8, b: 0.98, a: 1}

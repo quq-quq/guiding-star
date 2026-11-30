@@ -24,6 +24,10 @@ namespace TanShadow.GuidingStar
         [Tooltip("Покачивание по горизонтали, град")] public float wobbleAngle = 24f;
         public float wobbleSpeed = .9f;
         [Tooltip("Звезда «вырастает» из точки при появлении: стартовый масштаб")] public float appearScale = .2f;
+        [Tooltip("Когда ладонь не поднята: смещение от головы в осях героини (x — вправо, y — вверх, z — вперёд), м")]
+        public Vector3 companionOffset = new Vector3(-.32f, .30f, .06f);
+        [Tooltip("Без кости головы: высота точки над корнем героини, м")] public float companionFallbackHeight = 1.75f;
+        [Tooltip("Плавность перелёта между плечом и ладонью, с")] public float anchorSmoothSeconds = .14f;
 
         [Header("Цвета (холодный белый)")]
         public Color coreColor = Color.white;
