@@ -1,0 +1,9 @@
+{
+    "name": "ShadowTan.Flow",
+    "rootNamespace": "ShadowTan.Flow",
+    "references": ["ShadowTan.Core", "ShadowTan.Narrative", "Unity.InputSystem", "Unity.RenderPipelines.Core.Runtime", "Unity.RenderPipelines.HighDefinition.Runtime"],
+    "autoReferenced": true,
+    "versionDefines": [
+        { "name": "com.unity.modules.nvidia", "expression": "1.0.0", "define": "ENABLE_NVIDIA_MODULE" }
+    ]
+}

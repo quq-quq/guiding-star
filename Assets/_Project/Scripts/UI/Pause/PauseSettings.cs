@@ -7,35 +7,45 @@ namespace ShadowTan.UI
     public static class PauseSettings
     {
         // Камеры других сцен читают это значение; 1 — как было до настроек.
-        public static float LookSensitivity { get; private set; } = 1f;
-        public static float MasterVolume { get; private set; } = 1f;
-        public static bool FullScreen { get; private set; } = true;
+        private static float fallbackSensitivity = 1f, fallbackVolume = 1f;
+        private static bool fallbackFullScreen = true;
+        private static ShadowTan.Core.Contracts.ISettingsService Service => ShadowTan.Core.Services.Services.TryGet<ShadowTan.Core.Contracts.ISettingsService>(out var service) ? service : null;
+        public static float LookSensitivity => Service?.Data.lookSensitivityMouse ?? fallbackSensitivity;
+        public static float MasterVolume => Service?.Data.volumeMaster ?? fallbackVolume;
+        public static bool FullScreen => Service != null ? Service.Data.fullscreenMode != (int)FullScreenMode.Windowed : fallbackFullScreen;
 
         static bool initialized;
 
         public static void Initialize(PauseSettingsConfig config)
         {
+            if (Service != null) return;
             if (!initialized)
             {
                 initialized = true;
-                MasterVolume = config.defaultVolume;
-                LookSensitivity = config.defaultSensitivity;
-                FullScreen = Screen.fullScreen;
+                fallbackVolume = config.defaultVolume;
+                fallbackSensitivity = config.defaultSensitivity;
+                fallbackFullScreen = Screen.fullScreen;
             }
             Apply();
         }
 
         public static void SetVolume(float value)
         {
-            MasterVolume = Mathf.Clamp01(value);
+            fallbackVolume = Mathf.Clamp01(value);
+            if (Service != null) { Service.Data.volumeMaster = fallbackVolume; Persist(); }
             AudioListener.volume = MasterVolume;
         }
 
-        public static void SetSensitivity(float value) => LookSensitivity = Mathf.Max(0.05f, value);
+        public static void SetSensitivity(float value)
+        {
+            fallbackSensitivity = Mathf.Max(0.05f, value);
+            if (Service != null) { Service.Data.lookSensitivityMouse = Service.Data.lookSensitivityPad = fallbackSensitivity; Persist(); }
+        }
 
         public static void SetFullScreen(bool value)
         {
-            FullScreen = value;
+            fallbackFullScreen = value;
+            if (Service != null) { Service.Data.fullscreenMode = (int)(value ? FullScreenMode.FullScreenWindow : FullScreenMode.Windowed); Persist(true); return; }
             Screen.fullScreenMode = value ? FullScreenMode.FullScreenWindow : FullScreenMode.Windowed;
         }
 
@@ -44,6 +54,12 @@ namespace ShadowTan.UI
             AudioListener.volume = MasterVolume;
             if (Screen.fullScreen != FullScreen)
                 Screen.fullScreenMode = FullScreen ? FullScreenMode.FullScreenWindow : FullScreenMode.Windowed;
+        }
+
+        private static async void Persist(bool video = false)
+        {
+            try { Service.Apply(video); await Service.SaveAsync(); }
+            catch (System.Exception error) { Debug.LogWarning("[Settings] " + error.Message); }
         }
     }
 }
