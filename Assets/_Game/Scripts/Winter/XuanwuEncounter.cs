@@ -3,6 +3,7 @@ using System.Collections;
 using TanShadow.Seasons;
 using Unity.Cinemachine;
 using UnityEngine;
+using UnityEngine.Rendering.HighDefinition;
 using UnityEngine.InputSystem;
 
 namespace TanShadow.Winter
@@ -81,8 +82,14 @@ namespace TanShadow.Winter
                                    State == XuanwuState.RockTelegraph || State == XuanwuState.Rocking;
 
         float timer, stateTime, shedTimer, glided, pulseTimer;
-        Vector3 strikeStart, strikeEnd, strikeAim;
-        bool committed, snakeAwake;
+        bool snakeAwake, headOut;
+        float dive, diveDepthAtStrike;   // 0..1 — насколько голова ушла глубже перед прыжком
+        float diveZoneTime;              // сколько змея уже в зоне ныряния (кружит рядом — прыгнет и так)
+        Vector3 leapLine, lastHead;
+        float leapRun, leapAimFraction, leapAimHeight, leapTravelled, passSpeed;
+        float repelTimer;
+        Vector3 repelVelocity;
+        bool lastGroundOnShell;
         Vector3 slideVelocity;
         float lastGroundY;
         Vector3[] deathFromPos;
@@ -115,6 +122,8 @@ namespace TanShadow.Winter
 
         void Start()
         {
+            ApplyHeartLook();
+            if (snake != null) snake.ConfigureRidgeColliders(tuning.ridgeColliderWidth, tuning.ridgeColliderHeight);
             ResetEncounter();
             if (hero != null) lastGroundY = hero.Body.position.y;
         }
@@ -128,6 +137,7 @@ namespace TanShadow.Winter
             float dt = Time.deltaTime;
             stateTime += dt;
             if (CheckFall()) return;
+            GuardHeart(dt);
 
             switch (State)
             {
@@ -136,32 +146,45 @@ namespace TanShadow.Winter
                     {
                         if (!HeroNearSnake()) break;
                         snakeAwake = true;
+                        snake.SmoothTrail();
                         stateTime = dt;
                     }
-                    snake.Crawl(snake.HeadGround + snake.Heading * 50f, tuning.snakeBurrowSpeed, tuning.snakeTurnRate, ShellCenter, tuning.shellRadius, dt);
+                    snake.Crawl(snake.HeadGround + snake.Heading * 50f, tuning.snakeBurrowSpeed, tuning.snakeTurnRadius, tuning.snakeTurnEase, ShellCenter, tuning.shellRadius, dt);
                     snake.Pose(tuning.headBuryDepth * Mathf.Clamp01(stateTime), 0f, tuning.tailJoints, tuning.tailRaise);
                     ShedSnow(dt);
                     if (HeroOnShell()) StartFight();
                     break;
 
                 case XuanwuState.Burrowing:
-                    snake.Crawl(hero.Body.position, tuning.snakeBurrowSpeed, tuning.snakeTurnRate, ShellCenter, tuning.shellRadius, dt);
-                    snake.Pose(tuning.headBuryDepth, 0f, tuning.tailJoints, tuning.tailRaise);
+                {
+                    snake.Crawl(hero.Body.position, tuning.snakeBurrowSpeed, tuning.snakeTurnRadius, tuning.snakeTurnEase, ShellCenter, tuning.shellRadius, dt);
+                    // Подбираясь к героине, голова уходит под снег глубже, чтобы потом выпрыгнуть издалека.
+                    float distance = Flat(snake.HeadGround - hero.Body.position).magnitude;
+                    bool diving = distance < tuning.strikeRange + tuning.strikeDiveLead;
+                    dive = Mathf.MoveTowards(dive, diving ? 1f : 0f, dt / tuning.strikeDiveTime);
+                    diveZoneTime = diving ? diveZoneTime + dt : 0f;
+                    snake.Pose(BuryDepth, 0f, tuning.tailJoints, tuning.tailRaise);
                     ShedSnow(dt);
-                    if (Flat(snake.HeadGround - hero.Body.position).magnitude < tuning.strikeRange) BeginStrike();
+                    if (distance < tuning.strikeRange || diveZoneTime > tuning.strikeOrbitTimeout)
+                    {
+                        diveZoneTime = 0f;
+                        BeginStrike();
+                    }
                     break;
+                }
 
                 case XuanwuState.StrikeTelegraph:
-                    TickTelegraph(dt);
-                    break;
-
                 case XuanwuState.Strike:
-                    TickStrike(dt);
+                    TickLeap(dt);
                     break;
 
                 case XuanwuState.PassBy:
-                    snake.Crawl(snake.HeadGround + snake.Heading * 50f, tuning.passBySpeed, tuning.snakeTurnRate, ShellCenter, tuning.shellRadius, dt);
-                    glided += tuning.passBySpeed * dt;
+                    // После прыжка плавно переходит на скорость прохода.
+                    passSpeed = Mathf.MoveTowards(passSpeed, tuning.passBySpeed,
+                        Mathf.Abs(tuning.passBySpeed - LeapSpeed) / tuning.passByRampTime * dt);
+                    Vector3 beforePass = snake.HeadGround;
+                    snake.Crawl(beforePass + snake.Heading * 50f, passSpeed, tuning.snakeTurnRadius, tuning.snakeTurnEase, ShellCenter, tuning.shellRadius, dt);
+                    glided += Vector3.Distance(beforePass, snake.HeadGround);
                     snake.Pose(tuning.headBuryDepth, 0f, tuning.tailJoints, tuning.tailRaise);
                     ShedSnow(dt);
                     if (glided >= snake.BodyLength - tuning.strikeOvershoot) Enter(XuanwuState.TailExposed, tuning.tailExposedWindow);
@@ -227,60 +250,88 @@ namespace TanShadow.Winter
             Enter(XuanwuState.Burrowing, 0f);
         }
 
+        // Ныряние и прыжок — одно движение, змея не останавливается. На подходе голова плавно уходит глубже (dive),
+        // с strikeRange — прыжок одной дугой (в strikeLeapSpeedFactor раз быстрее ползания): из глубины вверх до strikeRise на полпути к героине, вниз через неё
+        // (StrikeTelegraph → Strike) и снова под снег на strikeOvershoot за ней, дальше — PassBy. Высота головы зависит
+        // от пройденного пути, а не от времени; направление фиксируется в начале броска.
+        float LeapSpeed => tuning.snakeBurrowSpeed * tuning.strikeLeapSpeedFactor;
+        float BuryDepth => Mathf.Lerp(tuning.headBuryDepth, tuning.strikeDiveDepth, Mathf.SmoothStep(0f, 1f, dive));
+
         void BeginStrike()
         {
-            strikeStart = snake.HeadGround;
-            committed = false;
-            Enter(XuanwuState.StrikeTelegraph, tuning.strikeTelegraph);
-            Burst(snake.HeadGround, 40, 6f);
-            Play(sStrike);
-            Shake(tuning.strikeShake);
+            Vector3 aim = hero.AimPoint;
+            Vector3 from = snake.HeadGround;
+            Vector3 toAim = Flat(aim - from);
+            float aimDistance = toAim.magnitude;
+            leapLine = aimDistance > 0.001f ? toAim / aimDistance : snake.Heading;
+
+            // Обрезаем прямую броска по пересечению с краем, включая перелёт за точку прицела.
+            Vector3 fromCenter = Flat(from - ShellCenter);
+            float along = Vector3.Dot(fromCenter, leapLine);
+            float toEdge = -along + Mathf.Sqrt(Mathf.Max(0f, along * along + tuning.shellRadius * tuning.shellRadius - fromCenter.sqrMagnitude));
+            leapRun = Mathf.Min(aimDistance + tuning.strikeOvershoot, toEdge);
+            if (leapRun < 1f) return;
+
+            headOut = false;
+            diveDepthAtStrike = BuryDepth;
+            leapAimFraction = Mathf.Clamp(aimDistance / leapRun, 0.3f, 0.95f);
+            leapAimHeight = aim.y - snake.Ground(aim);
+            leapTravelled = 0f;
+            lastHead = snake.HeadPosition;
+            Enter(XuanwuState.StrikeTelegraph, 0f);
         }
 
-        void TickTelegraph(float dt)
+        void TickLeap(float dt)
         {
-            timer -= dt;
-            float t = 1f - Mathf.Clamp01(timer / tuning.strikeTelegraph);
-            if (!committed) strikeAim = hero.AimPoint;
-            if (!committed && timer <= tuning.strikeCommitTime) committed = true;   // дальше траектория не меняется
+            // Прыжок быстрее ползания в strikeLeapSpeedFactor раз; разгон — на первой пятой части пути, без рывка.
+            float speed = Mathf.Lerp(tuning.snakeBurrowSpeed, LeapSpeed, Mathf.SmoothStep(0f, 1f, leapTravelled / Mathf.Max(1f, leapRun * 0.2f)));
+            float nextDistance = Mathf.Min(leapTravelled + speed * dt, leapRun);
+            float step = nextDistance - leapTravelled;
+            snake.Glide(leapLine, step);
+            leapTravelled = nextDistance;
+
+            float s = leapTravelled / leapRun;
+            float sAim = leapAimFraction;
+            float sApex = sAim * 0.5f;
             Vector3 ground = snake.HeadGround;
             ground.y = snake.Ground(ground);
-            Vector3 head = ground + Vector3.up * Mathf.Lerp(-tuning.headBuryDepth, tuning.strikeRise, Mathf.SmoothStep(0f, 1f, t));
-            snake.Pose(tuning.headBuryDepth, 0f, tuning.tailJoints, tuning.tailRaise, head);
-            snake.SetJaw(35f * t);
-            if (timer <= 0f)
-            {
-                strikeStart = head;
-                Vector3 dir = (strikeAim - head).normalized;
-                strikeEnd = strikeAim + dir * tuning.strikeOvershoot;
-                Enter(XuanwuState.Strike, tuning.strikeCutTime);
-            }
-        }
+            float h;
+            if (s < sApex) { float u = s / sApex; h = Mathf.Lerp(-diveDepthAtStrike, tuning.strikeRise, 1f - (1f - u) * (1f - u)); }
+            else if (s < sAim) { float u = (s - sApex) / (sAim - sApex); h = Mathf.Lerp(tuning.strikeRise, leapAimHeight, u * u); }
+            else { float u = (s - sAim) / (1f - sAim); h = Mathf.Lerp(leapAimHeight, -tuning.headBuryDepth, Mathf.SmoothStep(0f, 1f, u)); }
+            Vector3 head = ground + Vector3.up * h;
 
-        void TickStrike(float dt)
-        {
-            timer -= dt;
-            float t = 1f - Mathf.Clamp01(timer / tuning.strikeCutTime);
-            Vector3 head = Vector3.Lerp(strikeStart, strikeEnd, t * t);
-            Vector3 flatDir = Flat(strikeEnd - strikeStart);
-            float flatLen = flatDir.magnitude;
-            if (flatLen > 0.01f)
+            if (!headOut && h > 0f)
             {
-                // Тело тянется за головой: след идёт вдоль броска.
-                snake.Crawl(snake.HeadGround + flatDir, flatLen / tuning.strikeCutTime, 720f, ShellCenter, tuning.shellRadius * 1.2f, dt);
+                headOut = true;
+                Burst(ground, 60, 9f);
+                Play(sStrike);
+                Shake(tuning.strikeShake);
             }
-            snake.Pose(tuning.headBuryDepth, 0f, tuning.tailJoints, tuning.tailRaise, head);
-            if (timer > 0f) return;
+            if (State == XuanwuState.StrikeTelegraph && s >= sApex) Enter(XuanwuState.Strike, 0f);
 
-            snake.SetJaw(0f);
-            if (DistanceToSegment(hero.AimPoint, strikeStart, strikeEnd) < tuning.strikeLethalRadius)
+            // Пасть раскрывается на подъёме и закрывается, когда голова снова уходит под снег.
+            float jaw = s < sApex ? Mathf.SmoothStep(0f, 1f, s / sApex) : (s < sAim ? 1f : 1f - Mathf.SmoothStep(0f, 1f, (s - sAim) / (1f - sAim)));
+            snake.SetJaw(tuning.strikeJawAngle * jaw);
+            Vector3 flightDirection = step > 0.0001f ? leapLine * step + Vector3.up * (head.y - lastHead.y) : leapLine;
+            snake.Pose(Mathf.Lerp(diveDepthAtStrike, tuning.headBuryDepth, s), 0f, tuning.tailJoints, tuning.tailRaise, head, flightDirection.normalized);
+
+            if (State == XuanwuState.Strike && DistanceToSegment(hero.AimPoint, lastHead, head) < tuning.strikeLethalRadius)
             {
                 KillHero(XuanwuDeath.Bite);
                 return;
             }
-            glided = 0f;
-            Enter(XuanwuState.PassBy, 0f);
-            Burst(snake.HeadGround, 25, 5f);
+            lastHead = head;
+
+            if (s >= 1f)
+            {
+                dive = 0f;
+                snake.SetJaw(0f);
+                glided = 0f;
+                passSpeed = speed;
+                Burst(snake.HeadGround, 25, 5f);
+                Enter(XuanwuState.PassBy, 0f);
+            }
         }
 
         void LowerTail(XuanwuState next)
@@ -311,6 +362,7 @@ namespace TanShadow.Winter
                 }
             }
             SetHeartAwake(true);
+            snake.SetRidgeCollidersEnabled(false);   // мёртвые хребты — для зацепа, их коллайдеры мешали бы
             snake.SetJaw(12f);
             Enter(XuanwuState.Roar, tuning.roarDuration);
             Play(sRoar);
@@ -369,14 +421,66 @@ namespace TanShadow.Winter
             return Vector3.Dot(Flat(hero.Body.position - ridgePosition), towardHeart) > 0f;
         }
 
+        // Жёсткий красный: модель сердца излучает сама (HDR, ярче белого снега), красный свет ложится на снег вокруг.
+        // Материал не меняется — излучение задаётся блоком свойств рендерера.
+        void ApplyHeartLook()
+        {
+            if (tuning == null) return;
+            if (heartLight != null)
+            {
+                heartLight.color = tuning.heartColor;
+                heartLight.intensity = tuning.heartLightLumens;
+                heartLight.range = tuning.heartLightRange;
+                // Свет такой силы в объёмном тумане красит всё небо — в туман он не идёт.
+                var hd = heartLight.GetComponent<HDAdditionalLightData>();
+                if (hd != null) hd.volumetricDimmer = 0f;
+            }
+            if (heart == null) return;
+            var block = new MaterialPropertyBlock();
+            Color emission = tuning.heartColor * tuning.heartEmissionNits;
+            foreach (var r in heart.GetComponentsInChildren<Renderer>())
+            {
+                if (r.sharedMaterial == null || !r.sharedMaterial.HasProperty("_EmissiveColor")) continue;   // не оболочка свечения
+                r.GetPropertyBlock(block);
+                block.SetColor("_EmissiveColor", emission);
+                r.SetPropertyBlock(block);
+            }
+        }
+
+        // Сердце горит жёстким красным весь уровень; после пробуждения черепахи оболочка ещё и пульсирует.
         void SetHeartAwake(bool awake)
         {
             if (heartGlow != null)
             {
-                heartGlow.GlowIntensity = awake ? 7f : restingHeartGlow;
-                heartGlow.PulseAmount = awake ? 0.25f : 0f;
+                heartGlow.GlowIntensity = tuning != null ? tuning.heartGlow : restingHeartGlow;
+                heartGlow.PulseAmount = awake && tuning != null ? tuning.heartAwakePulse : 0f;
             }
-            if (heartLight != null) heartLight.enabled = awake;
+            if (heartLight != null) heartLight.enabled = true;
+        }
+
+        // Пока змея жива, сердце не подпускает: героиню отбрасывает назад, управление на это время выключено.
+        void GuardHeart(float dt)
+        {
+            if (repelTimer > 0f)
+            {
+                repelTimer -= dt;
+                float k = Mathf.Clamp01(repelTimer / tuning.heartRepelTime);
+                hero.Push(repelVelocity * k * dt);
+                if (repelTimer <= 0f) hero.SetInputEnabled(true);
+                return;
+            }
+            if (heart == null || TurtlePhase) return;
+            Vector3 surface = ClosestOnHeart(hero.AimPoint);
+            if (Vector3.Distance(hero.AimPoint, surface) > tuning.heartRepelDistance) return;
+
+            Vector3 away = Flat(hero.Body.position - heart.position);
+            if (away.sqrMagnitude < 0.01f) away = -hero.Body.forward;
+            repelVelocity = away.normalized * tuning.heartRepelSpeed;
+            repelTimer = tuning.heartRepelTime;
+            hero.SetInputEnabled(false);
+            Burst(surface, 30, 6f);
+            Play(sPulse);
+            Shake(tuning.strikeShake);
         }
 
         void Slide(float dt)
@@ -471,14 +575,26 @@ namespace TanShadow.Winter
             Vector3 p = hero.Body.position;
             var capsule = hero.Body.GetComponent<CharacterController>();
             bool grounded = capsule != null && capsule.enabled ? capsule.isGrounded : Mathf.Abs(p.y - snake.Ground(p)) < 1.5f;
-            if (grounded || Holding) { lastGroundY = p.y; return false; }
-            if (lastGroundY - p.y > tuning.fallKillHeight) { KillHero(XuanwuDeath.Fall); return true; }
+            // Бой идёт на панцире: съехала с него — то же падение, даже если ни разу не оторвалась от земли.
+            if (FightActive && !Holding && !OverShell(p, tuning.shellLeaveDepth)) { KillHero(XuanwuDeath.Fall); return true; }
+            if (grounded || Holding)
+            {
+                lastGroundY = p.y;
+                lastGroundOnShell = FightActive && HeroOnShell();
+                return false;
+            }
+            // В бою с панциря нельзя упасть даже невысоко: сорвалась с края — смерть.
+            float limit = lastGroundOnShell ? tuning.shellFallKillHeight : tuning.fallKillHeight;
+            if (lastGroundY - p.y > limit) { KillHero(XuanwuDeath.Fall); return true; }
             return false;
         }
+
+        bool FightActive => State != XuanwuState.Approach && State != XuanwuState.Defeated && State != XuanwuState.HeroDown;
 
         void KillHero(XuanwuDeath reason)
         {
             ReleaseHold();
+            repelTimer = 0f;
             Enter(XuanwuState.HeroDown, 0f);
             HeroKilled?.Invoke(reason);
             hero.SetInputEnabled(false);
@@ -505,11 +621,16 @@ namespace TanShadow.Winter
             ReleaseHold();
             RattleHits = 0;
             snakeAwake = false;
+            headOut = false;
+            repelTimer = 0f;
+            lastGroundOnShell = false;
             slideVelocity = Vector3.zero;
+            dive = 0f;
             if (snake != null)
             {
                 snake.ResetToRest();
                 snake.SetJaw(0f);
+                snake.SetRidgeCollidersEnabled(true);
             }
             if (ridges != null) foreach (var r in ridges) if (r != null) r.Available = false;
             if (snakeGlow != null) { snakeGlow.PulseAmount = 0f; snakeGlow.GlowIntensity = 1.8f; }
@@ -523,6 +644,7 @@ namespace TanShadow.Winter
         void Win()
         {
             ReleaseHold();
+            repelTimer = 0f;
             Enter(XuanwuState.Defeated, 0f);
             Play(sPierce);
             hero.SetInputEnabled(false);
@@ -544,7 +666,7 @@ namespace TanShadow.Winter
             if (weather != null) weather.SetDead();
             SetHeartAwake(false);
             if (heart != null) heart.gameObject.SetActive(false);
-            if (snake != null) snake.gameObject.SetActive(false);
+            if (snake != null) { snake.SetRidgeCollidersEnabled(false); snake.gameObject.SetActive(false); }
             if (ridges != null) foreach (var ridge in ridges) if (ridge != null) ridge.Available = false;
             SeasonProgress.MarkDefeated(Season.Winter);
             Defeated?.Invoke();
@@ -606,11 +728,11 @@ namespace TanShadow.Winter
             return false;
         }
 
-        bool HeroOnShell()
-        {
-            Vector3 p = hero.Body.position;
-            return Flat(p - ShellCenter).magnitude <= tuning.shellRadius + 20f && snake.Ground(p) >= tuning.shellEntryHeight;
-        }
+        bool HeroOnShell() => OverShell(hero.Body.position, 0f);
+
+        // Над панцирем: в его радиусе, и земля не ниже края панциря больше чем на depth.
+        bool OverShell(Vector3 p, float depth) =>
+            Flat(p - ShellCenter).magnitude <= tuning.shellRadius + 20f && snake.Ground(p) >= tuning.shellEntryHeight - depth;
 
         Vector3 ShellCenter => shellCenter != null ? shellCenter.position : transform.position;
 

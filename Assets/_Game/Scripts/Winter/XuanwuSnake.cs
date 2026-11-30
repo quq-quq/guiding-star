@@ -28,6 +28,18 @@ namespace TanShadow.Winter
 
         readonly List<Vector3> trail = new List<Vector3>();   // след головы, последняя точка — голова
         Vector3 heading;
+        float turnVelocity;           // текущая скорость поворота, рад/с (со знаком): поворот набирается и гаснет плавно
+        Vector3 roamCenter;
+        float roamRadius = float.PositiveInfinity;
+
+        // Шея ныряет вместе с головой: первые NeckJoints суставов опускаются плавно меньше головы.
+        const int NeckJoints = 6;
+
+        // Коллайдеры бугров: по одному на позвонок с бугром над снегом (Spine_02…), стоят над снегом по оси тела.
+        readonly List<BoxCollider> ridgeBoxes = new List<BoxCollider>();
+        readonly List<int> ridgeJoints = new List<int>();
+        float ridgeWidth = 4f, ridgeHeight = 6f;
+        GameObject ridgeHolder;
 
         public float BodyLength => arc[arc.Length - 1];
         public Vector3 HeadPosition => chain[0].position;
@@ -62,7 +74,60 @@ namespace TanShadow.Winter
             restRootPos = rig.Root.position;
             restRootRot = rig.Root.rotation;
             rootOffset = restRootPos - restPos[Mathf.Min(1, n - 1)];
+            BuildRidgeColliders();
             ResetToRest();
+        }
+
+        // Бугры над снегом есть у позвонков Spine_02…Spine_NN (голова, первый позвонок и хвост — под снегом).
+        // Держатель — отдельный корневой объект (без масштаба рига), каждый бугор — свой бокс, повёрнутый вдоль тела.
+        void BuildRidgeColliders()
+        {
+            ridgeHolder = new GameObject(name + " · ridge colliders");
+            // Слой Default: Ignore Raycast в этом проекте не сталкивается с героиней. Лучи камеры бугры тоже ловят —
+            // камера не залезает внутрь; зацепу за хребты не мешают: после гибели змеи коллайдеры выключаются.
+            var body = ridgeHolder.AddComponent<Rigidbody>();
+            body.isKinematic = true;   // бугры двигаются каждый кадр
+            for (int i = 2; i < chain.Length; i++)
+            {
+                if (!chain[i].name.StartsWith("Spine")) continue;
+                var go = new GameObject("Ridge " + chain[i].name);
+                go.transform.SetParent(ridgeHolder.transform, false);
+                ridgeBoxes.Add(go.AddComponent<BoxCollider>());
+                ridgeJoints.Add(i);
+            }
+        }
+
+        void OnDestroy()
+        {
+            if (ridgeHolder != null) Destroy(ridgeHolder);
+        }
+
+        public void ConfigureRidgeColliders(float width, float height)
+        {
+            ridgeWidth = width;
+            ridgeHeight = height;
+            UpdateRidgeColliders();
+        }
+
+        public void SetRidgeCollidersEnabled(bool enabled)
+        {
+            if (ridgeHolder != null) ridgeHolder.SetActive(enabled);
+        }
+
+        // Бокс стоит на снегу над позвонком, вдоль тела — на половину расстояния между соседями (бугры смыкаются).
+        void UpdateRidgeColliders()
+        {
+            for (int k = 0; k < ridgeBoxes.Count; k++)
+            {
+                int i = ridgeJoints[k];
+                Vector3 p = chain[i].position;
+                Vector3 along = Flat(chain[i - 1].position - chain[Mathf.Min(i + 1, chain.Length - 1)].position);
+                var box = ridgeBoxes[k];
+                p.y = Ground(p);
+                box.transform.SetPositionAndRotation(p, along.sqrMagnitude > 0.0001f ? Quaternion.LookRotation(along) : Quaternion.identity);
+                box.center = new Vector3(0f, (ridgeHeight - 1f) * 0.5f, 0f);
+                box.size = new Vector3(ridgeWidth, ridgeHeight + 1f, along.magnitude * 0.5f + 1f);
+            }
         }
 
         // Змея лежит как в сцене; след начинается из этой позы.
@@ -74,30 +139,67 @@ namespace TanShadow.Winter
             for (int i = chain.Length - 1; i >= 0; i--) trail.Add(Flat(restPos[i]));
             heading = Flat(restPos[0] - restPos[Mathf.Min(1, chain.Length - 1)]).normalized;
             if (heading.sqrMagnitude < 0.5f) heading = Vector3.forward;
+            turnVelocity = 0f;
+            roamRadius = float.PositiveInfinity;
+            UpdateRidgeColliders();
         }
 
-        // Голова ползёт под снегом к цели, поворачивая не быстрее turnRate и не выходя из круга roam.
-        public void Crawl(Vector3 target, float speed, float turnRate, Vector3 roamCenter, float roamRadius, float dt)
+        // Поза сцены — зигзаг позы гибели. Когда змея просыпается, след сглаживается (срезание углов Чайкина),
+        // иначе тело повторяет зигзаг резкими рывками.
+        public void SmoothTrail(int iterations = 4)
         {
+            for (int it = 0; it < iterations && trail.Count > 2; it++)
+            {
+                var smooth = new List<Vector3>(trail.Count * 2) { trail[0] };
+                for (int i = 0; i < trail.Count - 1; i++)
+                {
+                    smooth.Add(Vector3.Lerp(trail[i], trail[i + 1], 0.25f));
+                    smooth.Add(Vector3.Lerp(trail[i], trail[i + 1], 0.75f));
+                }
+                smooth.Add(trail[trail.Count - 1]);   // голова остаётся на месте
+                trail.Clear();
+                trail.AddRange(smooth);
+            }
+            int n = trail.Count;
+            if (n > 1) heading = Flat(trail[n - 1] - trail[n - 2]).normalized;
+        }
+
+        // Голова ползёт под снегом к цели и не выходит из круга roam. Поворачивает дугой не круче turnRadius;
+        // скорость поворота набирается и гаснет за turnEase — без резких рывков и шпилек.
+        public void Crawl(Vector3 target, float speed, float turnRadius, float turnEase, Vector3 roamCenter, float roamRadius, float dt)
+        {
+            this.roamCenter = roamCenter;
+            this.roamRadius = roamRadius;
             Vector3 head = HeadGround;
             Vector3 want = Flat(target - head);
             Vector3 fromCenter = Flat(head - roamCenter);
-            // За краем панциря змея заворачивает внутрь, даже если героиня снаружи. До края — ползёт куда угодно,
-            // иначе героиня у самого края (выход с подъёма) недосягаема.
-            float edge = Mathf.InverseLerp(roamRadius, roamRadius + 25f, fromCenter.magnitude);
+            // Начинаем заворачивать до края, чтобы пройти его дугой, а не упереться в ограничитель.
+            float turnLead = turnRadius + speed * turnEase;
+            float edge = Mathf.InverseLerp(roamRadius - turnLead, roamRadius, fromCenter.magnitude);
             if (edge > 0f) want = Vector3.Lerp(want.normalized, -fromCenter.normalized, edge);
+            float maxTurn = speed / Mathf.Max(0.1f, turnRadius);   // рад/с
+            float wanted = 0f;
             if (want.sqrMagnitude > 0.0001f)
-                heading = Vector3.RotateTowards(heading, want.normalized, turnRate * Mathf.Deg2Rad * dt, 0f);
+            {
+                float angle = Vector3.SignedAngle(heading, want, Vector3.up) * Mathf.Deg2Rad;
+                wanted = Mathf.Clamp(angle / Mathf.Max(0.05f, turnEase), -maxTurn, maxTurn);   // у цели поворот затихает
+            }
+            turnVelocity = Mathf.MoveTowards(turnVelocity, wanted, maxTurn / Mathf.Max(0.05f, turnEase) * dt);
+            heading = (Quaternion.AngleAxis(turnVelocity * Mathf.Rad2Deg * dt, Vector3.up) * heading).normalized;
             Advance(speed * dt);
         }
 
-        // Голова идёт прямо, не поворачивая (проход мимо после броска).
-        public void Glide(float speed, float dt) => Advance(speed * dt);
+        public void Glide(Vector3 direction, float distance)
+        {
+            heading = direction;
+            turnVelocity = 0f;
+            Advance(distance);
+        }
 
         void Advance(float distance)
         {
-            Vector3 next = HeadGround + heading * distance;
-            if (Flat(next - HeadGround).sqrMagnitude < 0.0001f) return;
+            Vector3 next = ClampToRoam(HeadGround + heading * distance);
+            if (next == HeadGround) return;
             trail.Add(next);
             // Хватит следа на длину тела с запасом.
             float total = 0f;
@@ -108,19 +210,27 @@ namespace TanShadow.Winter
             }
         }
 
+        Vector3 ClampToRoam(Vector3 p)
+        {
+            Vector3 offset = Flat(p - roamCenter);
+            return p + (Vector3.ClampMagnitude(offset, roamRadius) - offset);
+        }
+
         // Поставить тело по следу. headBury — насколько голова ниже своей обычной высоты.
         // tailExpose 0..1 — насколько хвост вынырнул: кончик погремушки поднимается до tailHeight над снегом,
         // соседние суставы хвоста — плавно меньше. headOverride — голова в этой точке (бросок).
-        public void Pose(float headBury, float tailExpose, int tailJoints, float tailHeight, Vector3? headOverride = null)
+        // headForward — направление морды в прыжке, независимо от изгиба шеи.
+        public void Pose(float headBury, float tailExpose, int tailJoints, float tailHeight, Vector3? headOverride = null,
+                         Vector3? headForward = null)
         {
             int n = chain.Length;
             var pos = new Vector3[n];
             for (int i = 0; i < n; i++)
             {
-                Vector3 p = SampleTrail(arc[i]);
+                Vector3 p = ClampToRoam(SampleTrail(arc[i]));
                 float ground = Ground(p);
                 p.y = ground + restLift[i];
-                if (i == 0) p.y -= headBury;
+                p.y -= headBury * Mathf.Max(0f, 1f - i / (float)NeckJoints);   // голова и шея ныряют, тело — нет
                 int fromTail = n - 1 - i;
                 if (tailExpose > 0f && fromTail < tailJoints)
                 {
@@ -138,8 +248,10 @@ namespace TanShadow.Winter
             }
             var rot = new Quaternion[n];
             for (int i = 0; i < n; i++) rot[i] = Look(Direction(pos, i)) * rotOffset[i];
+            if (headForward.HasValue) rot[0] = FaceDirection(headForward.Value);
             rig.Root.SetPositionAndRotation(pos[Mathf.Min(1, n - 1)] + rootOffset, restRootRot);
             ApplyPose(pos, rot);
+            UpdateRidgeColliders();
         }
 
         public void ShakeRattle(float time, float exposure)
@@ -166,6 +278,7 @@ namespace TanShadow.Winter
             }
             if (t >= 1f) rig.Root.SetPositionAndRotation(restRootPos, restRootRot);
             ApplyPose(pos, rot);
+            UpdateRidgeColliders();
         }
 
         public void Capture(out Vector3[] pos, out Quaternion[] rot)
@@ -192,7 +305,10 @@ namespace TanShadow.Winter
                 if (left <= seg) return Vector3.Lerp(trail[i], trail[i - 1], seg > 0.0001f ? left / seg : 0f);
                 left -= seg;
             }
-            return trail[0];
+            // След короче тела (после сглаживания): хвост продолжает последний отрезок, а не сбивается в точку.
+            if (trail.Count < 2) return trail[0];
+            Vector3 back = Flat(trail[0] - trail[1]);
+            return back.sqrMagnitude > 0.0001f ? trail[0] + back.normalized * left : trail[0];
         }
 
         // Куда «смотрит» сустав: на предыдущий (к голове); голова — вперёд от шеи.
@@ -204,6 +320,16 @@ namespace TanShadow.Winter
         }
 
         static Quaternion Look(Vector3 dir) => Quaternion.LookRotation(dir.normalized, Vector3.up);
+
+        // У кости Head меша WinterSnake_Mesh морда — локальная +Y, нижняя челюсть — +Z (по вершинам головы и челюсти).
+        // LookRotation ставит Z на подбородок, Y — вдоль движения морды.
+        static Quaternion FaceDirection(Vector3 direction)
+        {
+            Vector3 snout = direction.normalized;
+            Vector3 chin = Vector3.ProjectOnPlane(Vector3.down, snout);
+            if (chin.sqrMagnitude < 0.0001f) chin = Vector3.ProjectOnPlane(Vector3.forward, snout);
+            return Quaternion.LookRotation(chin.normalized, snout);
+        }
 
         public float Ground(Vector3 p)
         {

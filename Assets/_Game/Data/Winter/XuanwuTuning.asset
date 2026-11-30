@@ -16,23 +16,40 @@ MonoBehaviour:
   rattleHitsToKillSnake: 3
   shellEntryHeight: 238
   shellRadius: 240
+  snakeWakeDistance: 20
   snakeBurrowSpeed: 8
-  snakeTurnRate: 70
+  snakeTurnRadius: 30
+  snakeTurnEase: 1.2
+  strikeOrbitTimeout: 3
   headBuryDepth: 3
   ridgeShedInterval: 0.35
-  strikeRange: 18
-  strikeTelegraph: 0.8
-  strikeCommitTime: 0.4
-  strikeCutTime: 0.55
-  strikeRise: 6
+  strikeLeapSpeedFactor: 2.5
+  strikeRange: 25
+  strikeDiveLead: 25
+  strikeDiveDepth: 9
+  strikeDiveTime: 1.6
+  strikeJawAngle: -18
+  strikeRise: 10
   strikeOvershoot: 10
   strikeLethalRadius: 2
+  ridgeColliderWidth: 4
+  ridgeColliderHeight: 6
   passBySpeed: 24
+  passByRampTime: 1.5
   tailExposedWindow: 3.5
   tailRaise: 3
   tailJoints: 5
   rattleHitRecover: 1.2
   snakeDeathPoseTime: 3
+  heartColor: {r: 1, g: 0.02, b: 0.03, a: 1}
+  heartEmissionNits: 1200
+  heartGlow: 8
+  heartAwakePulse: 0.15
+  heartLightLumens: 30000000
+  heartLightRange: 90
+  heartRepelDistance: 3
+  heartRepelSpeed: 16
+  heartRepelTime: 0.5
   swordReach: 4
   swordAngle: 75
   roarDuration: 2.5
@@ -44,6 +61,8 @@ MonoBehaviour:
   rockSideways: 0.35
   ridgeGrabRadius: 1.25
   fallKillHeight: 8
+  shellFallKillHeight: 2
+  shellLeaveDepth: 10
   roarShake: 1.5
   rockShake: 0.8
   strikeShake: 0.5
