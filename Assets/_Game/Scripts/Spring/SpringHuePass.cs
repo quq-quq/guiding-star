@@ -11,6 +11,7 @@ namespace TanShadow.Spring
     {
         [SerializeField] Shader hueShader;
         [SerializeField] SpringEnvironmentStyle style;
+        [SerializeField] bool applyTonesToUnstyledMaterials;
         Material material;
         RTHandle source;
 
@@ -38,6 +39,7 @@ namespace TanShadow.Spring
                 return;
             HDUtils.BlitCameraTexture(ctx.cmd, ctx.cameraColorBuffer, source);
             ctx.propertyBlock.SetTexture("_SpringHueSource", source);
+            ctx.propertyBlock.SetFloat("_SpringApplySceneTones", applyTonesToUnstyledMaterials ? 1f : 0f);
             HDUtils.DrawFullScreen(ctx.cmd, material, ctx.cameraColorBuffer, ctx.propertyBlock);
         }
 

@@ -60,10 +60,12 @@ namespace TanShadow.Winter
         [Tooltip("Снег из-под хребтов, всплеск броска, лопнувшая погремушка")]
         public ParticleSystem snowFx;
         public CinemachineImpulseSource impulse;
+        [SerializeField] XuanwuVfx winterVfx;
         [Tooltip("Серый цвет мёртвого ландшафта")]
         public Color deadGround = new Color(0.5f, 0.51f, 0.53f);
 
         [Header("Отладка")]
+        [SerializeField] bool allowDebugOverlay = true;
         public bool showDebug = true;
 
         public event Action<XuanwuState> StateChanged;
@@ -130,7 +132,8 @@ namespace TanShadow.Winter
 
         void Update()
         {
-            if (Keyboard.current != null && Keyboard.current.f3Key.wasPressedThisFrame) showDebug = !showDebug;
+            if (allowDebugOverlay && Keyboard.current != null && Keyboard.current.f3Key.wasPressedThisFrame)
+                showDebug = !showDebug;
             if (hero == null || tuning == null || snake == null) return;
             if (State == XuanwuState.Defeated || State == XuanwuState.HeroDown) return;
 
@@ -223,7 +226,7 @@ namespace TanShadow.Winter
                         Enter(XuanwuState.RockTelegraph, tuning.rockTelegraphLead);
                         Play(sRumble);
                         Shake(tuning.rockShake * 0.3f);
-                        Burst(hero.Body.position, 30, 4f);
+                        if (winterVfx == null) Burst(hero.Body.position, 30, 4f);
                     }
                     break;
 
@@ -304,7 +307,8 @@ namespace TanShadow.Winter
             if (!headOut && h > 0f)
             {
                 headOut = true;
-                Burst(ground, 60, 9f);
+                if (winterVfx != null) winterVfx.SnakeEmerged(ground, leapLine);
+                else Burst(ground, 60, 9f);
                 Play(sStrike);
                 Shake(tuning.strikeShake);
             }
@@ -339,7 +343,7 @@ namespace TanShadow.Winter
             if (snakeGlow != null)
             {
                 snakeGlow.PulseAmount = 0f;
-                snakeGlow.GlowIntensity = 1.8f * Mathf.Pow(0.75f, RattleHits);
+                snakeGlow.GlowIntensity = winterVfx != null ? 0f : 1.8f * Mathf.Pow(0.75f, RattleHits);
             }
             Enter(next, 0f);
         }
@@ -478,7 +482,8 @@ namespace TanShadow.Winter
             repelVelocity = away.normalized * tuning.heartRepelSpeed;
             repelTimer = tuning.heartRepelTime;
             hero.SetInputEnabled(false);
-            Burst(surface, 30, 6f);
+            if (winterVfx != null) winterVfx.Rebound(surface, away.normalized);
+            else Burst(surface, 30, 6f);
             Play(sPulse);
             Shake(tuning.strikeShake);
         }
@@ -529,11 +534,11 @@ namespace TanShadow.Winter
             {
                 RattleHits++;
                 RattleStruck?.Invoke(RattleHits);
-                Burst(snake.RattlePosition, 20, 4f);
+                if (winterVfx == null) Burst(snake.RattlePosition, 20, 4f);
                 if (RattleHits >= tuning.rattleHitsToKillSnake)
                 {
                     Play(sRattleBurst);
-                    Burst(snake.RattlePosition, 80, 9f);
+                    if (winterVfx == null) Burst(snake.RattlePosition, 80, 9f);
                     Shake(tuning.strikeShake);
                     if (snakeGlow != null) { snakeGlow.PulseAmount = 0f; snakeGlow.GlowIntensity = 0f; }
                     snake.Capture(out deathFromPos, out deathFromRot);
@@ -633,7 +638,7 @@ namespace TanShadow.Winter
                 snake.SetRidgeCollidersEnabled(true);
             }
             if (ridges != null) foreach (var r in ridges) if (r != null) r.Available = false;
-            if (snakeGlow != null) { snakeGlow.PulseAmount = 0f; snakeGlow.GlowIntensity = 1.8f; }
+            if (snakeGlow != null) { snakeGlow.PulseAmount = 0f; snakeGlow.GlowIntensity = winterVfx != null ? 0f : 1.8f; }
             lastRidge = null;
             SetHeartAwake(false);
             if (weather != null) weather.ResetWeather();
@@ -744,7 +749,8 @@ namespace TanShadow.Winter
             int j = UnityEngine.Random.Range(1, snake.JointCount);
             Vector3 p = snake.JointPosition(j);
             p.y = Mathf.Max(p.y, snake.Ground(p));
-            Burst(p, 8, 3f);
+            if (winterVfx != null) winterVfx.ShedFromRidge(p, snake.Heading);
+            else Burst(p, 8, 3f);
             if (UnityEngine.Random.value < 0.25f) Play(sBurrow, 0.4f);
         }
 
@@ -787,7 +793,7 @@ namespace TanShadow.Winter
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
         void OnGUI()
         {
-            if (!showDebug || tuning == null) return;
+            if (!allowDebugOverlay || !showDebug || tuning == null) return;
             GUI.depth = -10;
             string text = $"СЮАНЬУ (F3)\nСостояние: {State}\nПогремушка: {RattleHits}/{tuning.rattleHitsToKillSnake}\n" +
                           $"Счёт: {CountedHits}/{tuning.requiredHits}\nДержится за хребет: {(Holding ? "да" : "нет")}";

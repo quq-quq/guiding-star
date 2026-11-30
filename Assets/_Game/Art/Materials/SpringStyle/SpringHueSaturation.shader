@@ -18,6 +18,7 @@ Shader "Hidden/Tan Shadow/Spring Hue Saturation"
             #include "Assets/_Game/Art/Materials/SpringStyle/SpringEnvironmentStyle.hlsl"
 
             TEXTURE2D_X(_SpringHueSource);
+            float _SpringApplySceneTones;
 
             struct Varyings
             {
@@ -37,6 +38,15 @@ Shader "Hidden/Tan Shadow/Spring Hue Saturation"
             {
                 UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
                 float4 color = LOAD_TEXTURE2D_X(_SpringHueSource, uint2(input.positionCS.xy));
+                if (_SpringApplySceneTones > 0.5)
+                {
+                    float depth = LoadCameraDepth(uint2(input.positionCS.xy));
+                    #if UNITY_REVERSED_Z
+                    if (depth > 0.00001) color.rgb = SpringStyleColor(color.rgb);
+                    #else
+                    if (depth < 0.99999) color.rgb = SpringStyleColor(color.rgb);
+                    #endif
+                }
                 return float4(SpringGradeSaturation(color.rgb), color.a);
             }
             ENDHLSL

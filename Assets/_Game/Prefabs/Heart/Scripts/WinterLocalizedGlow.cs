@@ -18,6 +18,16 @@ namespace TanShadow.Winter
 
         private MaterialPropertyBlock properties;
         private bool needsUpdate;
+        public float Beat
+        {
+            get
+            {
+                float phase = Mathf.Repeat(Time.time * pulsesPerSecond, 1f);
+                float first = 1f - Mathf.SmoothStep(0f, 1f, Mathf.Abs(phase - 0.16f) / 0.14f);
+                float second = 1f - Mathf.SmoothStep(0f, 1f, Mathf.Abs(phase - 0.38f) / 0.12f);
+                return Mathf.Max(first, .55f * second);
+            }
+        }
 
         public float GlowIntensity
         {
@@ -67,10 +77,7 @@ namespace TanShadow.Winter
             float intensity = glowIntensity;
             if (pulseAmount > 0f && Application.IsPlaying(gameObject))
             {
-                float phase = Mathf.Repeat(Time.time * pulsesPerSecond, 1f);
-                float firstBeat = 1f - Mathf.SmoothStep(0f, 1f, Mathf.Abs(phase - 0.16f) / 0.14f);
-                float secondBeat = 1f - Mathf.SmoothStep(0f, 1f, Mathf.Abs(phase - 0.38f) / 0.12f);
-                intensity *= 1f - pulseAmount * (1f - Mathf.Max(firstBeat, 0.55f * secondBeat));
+                intensity *= 1f - pulseAmount * (1f - Beat);
             }
 
             properties ??= new MaterialPropertyBlock();
