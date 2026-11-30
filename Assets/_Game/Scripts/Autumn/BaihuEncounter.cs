@@ -138,6 +138,7 @@ namespace TanShadow.Autumn
         bool monumentLanded;
         const float TrailRevealTime = .43f;
         const float TrailRustleTime = .23f;
+        const float TrailPassMargin = 1.1f;
         const float RevealTime = .78f;
         const float WindupTime = .64f;
         Vector3 heading, windupFrom, hideFrom, hideTo, windupDirection, knockStartFacing;
@@ -145,6 +146,7 @@ namespace TanShadow.Autumn
         bool IsTrailPresentation => continuousTiger && Zone == BaihuZone.Trail;
         float CurrentRevealTime => IsTrailPresentation ? TrailRevealTime : RevealTime;
         bool relocating;              // тигр переползает за героиней: агрессия и взмахи не сбрасываются
+        bool followingHero;           // тигр прячется не от меча, а чтобы обогнать прошедшую мимо героиню
 
         void Awake()
         {
@@ -194,7 +196,7 @@ namespace TanShadow.Autumn
                 case BaihuState.Rustle:
                     // Переползая вслед за героиней, тигр продолжает «заряжаться»: бегство не откладывает прыжок.
                     if (relocating) Aggro = Mathf.Min(1f, Aggro + dt / tuning.aggroFillTime);
-                    if (IsTrailPresentation && TrailAmbushPassed()) { HideAfterCooldown(); break; }
+                    if (IsTrailPresentation && TrailAmbushPassed()) { FollowPastHero(); break; }
                     if (!IsTrailPresentation && Zone == BaihuZone.Trail && HeroLeftBehind(groundPoint)) { RelocateAhead(); break; }
                     if (Zone == BaihuZone.Arena && HeroOnOtherSide()) { RelocateToHeroSide(); break; }
                     timer -= dt;
@@ -202,7 +204,7 @@ namespace TanShadow.Autumn
                     break;
 
                 case BaihuState.Eyes:
-                    if (TrailAmbushPassed()) { Conceal(.48f); break; }
+                    if (TrailAmbushPassed()) { Conceal(.48f, followHero: true); break; }
                     Aggro = Mathf.Min(1f, Aggro + dt / tuning.aggroFillTime);
                     if (continuousTiger) TickAmbush(dt);
                     else if (peek != null) { peek.Face(hero.Body.position); peek.SetAggro(Aggro); }
@@ -226,7 +228,7 @@ namespace TanShadow.Autumn
                     break;
 
                 case BaihuState.Gong:
-                    if (TrailAmbushPassed()) { Conceal(.48f); break; }
+                    if (TrailAmbushPassed()) { Conceal(.48f, followHero: true); break; }
                     timer -= dt;
                     if (continuousTiger) TickWindup(dt);
                     else if (peek != null) { peek.Face(hero.Body.position); peek.SetAggro(1f); }
@@ -238,7 +240,7 @@ namespace TanShadow.Autumn
                     break;
 
                 case BaihuState.Withdraw:
-                    DecayAggro(dt);
+                    if (!followingHero) DecayAggro(dt);
                     timer -= dt;
                     if (continuousTiger) TickConcealment();
                     else if (timer <= 0f) HideAfterCooldown();
@@ -305,6 +307,7 @@ namespace TanShadow.Autumn
             HideEyes();
             Swings = 0;
             relocating = false;
+            followingHero = false;
             timer = delay;
             Enter(BaihuState.Hidden);
         }
@@ -317,13 +320,26 @@ namespace TanShadow.Autumn
         }
 
         // Тигр переползает в траве вперёд, к героине. Агрессия и засчитанные взмахи сохраняются.
-        bool TrailAmbushPassed() => IsTrailPresentation && hero.Body.position.z > groundPoint.z + 1.1f;
+        bool TrailAmbushPassed() => IsTrailPresentation && hero.Body.position.z > groundPoint.z + TrailPassMargin;
 
-        void RelocateAhead()
+        // Героиня прошла мимо засады (например, пятясь спиной вперёд или не останавливаясь): тигр не отстаёт,
+        // а переползает вперёд с той же агрессией. На тропе спасает только отпугивание (§13.3.6).
+        void FollowPastHero()
+        {
+            followingHero = false;
+            Vector3 next = PickTrailPoint();
+            // Конец тропы: впереди уже нет травы — тигр уходит и ждёт героиню на арене.
+            if (hero.Body.position.z > next.z + TrailPassMargin) { HideAfterCooldown(); return; }
+            RelocateAhead(next);
+        }
+
+        void RelocateAhead() => RelocateAhead(PickTrailPoint());
+
+        void RelocateAhead(Vector3 point)
         {
             HideEyes();
             relocating = true;
-            groundPoint = PickTrailPoint();
+            groundPoint = point;
             ThreatPoint = groundPoint;
             timer = IsTrailPresentation ? TrailRustleTime : tuning.trailRelocateTime;
             Enter(BaihuState.Rustle);
@@ -466,8 +482,9 @@ namespace TanShadow.Autumn
 
         float WindupCrouch(float t) => Mathf.Lerp(crouch, 1f, Mathf.SmoothStep(0f, 1f, t));
 
-        void Conceal(float seconds)
+        void Conceal(float seconds, bool followHero = false)
         {
+            followingHero = followHero;
             if (State == BaihuState.Gong)
                 crouch = WindupCrouch(Mathf.Clamp01(1f - timer / WindupTime));
             hideFrom = tigerBody.position;
@@ -486,7 +503,8 @@ namespace TanShadow.Autumn
             if (timer > 0f) return;
 
             HideTiger();
-            HideAfterCooldown();
+            if (followingHero && Zone == BaihuZone.Trail) FollowPastHero();
+            else HideAfterCooldown();
         }
 
         void HideAfterCooldown() => GoHidden(UnityEngine.Random.Range(tuning.reappearDelay.x, tuning.reappearDelay.y));
@@ -590,8 +608,10 @@ namespace TanShadow.Autumn
 
             // Пока до героини лететь больше pounceCommitTime, тигр доворачивает на неё: ранний рывок не спасает.
             // На тропе — до самого конца: убежать нельзя, спасает только отпугивание.
-            bool homing = !IsTrailPresentation && ((Zone == BaihuZone.Trail && tuning.trailPounceAlwaysHoming) ||
-                          tuning.pounceDuration - flightTime > tuning.pounceCommitTime);
+            // Без наведения на тропе бегущая героиня успевала за pounceDuration уйти из точки прицеливания
+            // дальше killCutDistance, и тигр всегда промахивался.
+            bool homing = (Zone == BaihuZone.Trail && tuning.trailPounceAlwaysHoming) ||
+                          tuning.pounceDuration - flightTime > tuning.pounceCommitTime;
             if (homing) pounceTarget = Vector3.MoveTowards(pounceTarget, PounceAim(), tuning.pounceTrackSpeed * dt);
             pounceDir = Flat(pounceTarget - pounceFrom).normalized;
 

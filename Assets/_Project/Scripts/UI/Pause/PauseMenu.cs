@@ -20,6 +20,8 @@ namespace ShadowTan.UI
         [SerializeField] private UnityEngine.UI.Image dim;
         [SerializeField] private PauseButton continueButton;
         [SerializeField] private PauseButton exitButton;
+        [Tooltip("Необязательно: схема управления в центре экрана.")]
+        [SerializeField] private PauseControlsHint controls;
         [Tooltip("Необязательно: громкость, чувствительность, полный экран. Пусто — пауза без настроек.")]
         [SerializeField] private PauseSettingsPanel settings;
 
@@ -48,6 +50,7 @@ namespace ShadowTan.UI
             escHint.Setup(config, ru, zh);
             continueButton.Setup(config, config.continueRu, config.continueZh, ru, zh);
             exitButton.Setup(config, config.exitRu, config.exitZh, ru, zh);
+            if (controls != null) controls.Setup(config, ru, zh);
 
             var c = dim.color;
             c.a = config.dimAlpha;

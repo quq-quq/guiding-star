@@ -108,6 +108,8 @@ namespace ShadowTan.EditorTools
 
             var timer = System.Diagnostics.Stopwatch.StartNew();
             step(c);
+            // Шаги пересобирают меши леса прямыми — общий наклон возвращается после каждого.
+            c.Report.Add(AutumnForestLean.Lean(AutumnForestLean.Collect(c.Props), c.Terrain));
             AssetDatabase.SaveAssets();
             EditorSceneManager.MarkSceneDirty(scene);
             if (!EditorSceneManager.SaveScene(scene)) throw new IOException($"Could not save {scene.path}.");
@@ -559,6 +561,8 @@ namespace ShadowTan.EditorTools
         // Свод над тропой (GDD-AU: «свод из наклонённых стеблей»). Было 36 стеблей, корни у самой кромки — в окне для глаз
         // тигра. Теперь корни за первыми редкими рядами (глубже глаз, стебли на высоте морды её не закрывают), вершины
         // перекинуты через тропу и дальше; с каждой стороны шаг ≈ ArchSpacing. Три меша по ArchSpan м вдоль Z — вся тропа.
+        // Стебли свода ставятся прямо: наклон к тропе даёт общий шаг AutumnForestLean вместе со всем лесом.
+        // Раньше свод сам клонился на 35–40° и вершины смыкались над серединой тропы.
         const float ArchStartZ = 9f, ArchSpan = 51f, ArchSpacing = 1.9f;
 
         static void Canopy(Context c)
@@ -579,7 +583,7 @@ namespace ShadowTan.EditorTools
                     var foot = new Vector3(CenterX + side * (HalfWidth + Range(random, 1.5f, 3.0f)), 0f, z);
                     foot.y = Ground(c.Terrain, foot) - 0.09f;
                     AutumnDenseForest.AddEntrancePlant(geometry, foot, new Vector3(-side, 0f, 0f),
-                        new Vector3(-side * Range(random, 7f, 10.5f), 0f, Range(random, -0.9f, 0.9f)),
+                        new Vector3(0f, 0f, Range(random, -0.9f, 0.9f)),
                         Range(random, 11f, 15f), Range(random, 0.045f, 0.075f), random);
                     plants++;
                 }
@@ -591,7 +595,7 @@ namespace ShadowTan.EditorTools
                 // Свод отбрасывает пятнистую тень на тропу: она держится на всём протяжении, а не только у камеры.
                 renderer.shadowCastingMode = ShadowCastingMode.On;
             }
-            c.Report.Add($"Arch bamboo: {plants} leaning stems over the trail (was 36), roots 1.5-3 m behind the edge, " +
+            c.Report.Add($"Arch bamboo: {plants} straight stems (lean comes from Forest Lean), roots 1.5-3 m behind the edge, " +
                          $"step ~{ArchSpacing} m per side, z {ArchStartZ}..{ArchStartZ + 3f * ArchSpan}; they cast shadows.");
         }
 
@@ -1589,7 +1593,8 @@ namespace ShadowTan.EditorTools
                 string name = chunk.name + ShadowCasterSuffix;
                 string path = $"{Folder}/Shadow/{name}.asset";
                 keep.Add(path);
-                Mesh mesh = SaveOwnMesh(path, StemProxy(lod[1].GetComponent<MeshFilter>().sharedMesh, NearGrid, ShadowStemWidth, out int kept, out int total));
+                // Прокси строится из ненаклонённого LOD1: общий наклон применяется к нему отдельно (AutumnForestLean).
+                Mesh mesh = SaveOwnMesh(path, StemProxy(AutumnForestLean.Source(lod[1].GetComponent<MeshFilter>().sharedMesh), NearGrid, ShadowStemWidth, out int kept, out int total));
                 var proxy = Render(Node(chunk, name, lod[1].position), mesh, new[] { renderers[1].sharedMaterials[0] }, ShadowCastingMode.ShadowsOnly);
                 proxy.receiveShadows = false;
                 tris += mesh.triangles.Length / 3;
@@ -1872,8 +1877,9 @@ namespace ShadowTan.EditorTools
         // Исходный меш: если фильтр уже смотрит на результат fix pass, берём оригинал по известному пути.
         static Mesh Original(MeshFilter filter, string originalPath)
         {
-            string current = AssetDatabase.GetAssetPath(filter.sharedMesh);
-            if (!current.StartsWith(Folder, StringComparison.Ordinal)) return filter.sharedMesh;
+            Mesh straight = AutumnForestLean.Source(filter.sharedMesh);
+            string current = AssetDatabase.GetAssetPath(straight);
+            if (!current.StartsWith(Folder, StringComparison.Ordinal)) return straight;
             var original = AssetDatabase.LoadAssetAtPath<Mesh>(originalPath);
             if (original == null) throw new InvalidOperationException($"Original mesh {originalPath} is missing.");
             return original;

@@ -18,6 +18,7 @@ namespace ShadowTan.EditorTools
         private const string EscDarkPath = SpritesDir + "/Input/UI_Key_Esc_Inactive.png";
         private const string FrameLitPath = SpritesDir + "/Frames/UI_Frame_Active.png";
         private const string FrameDarkPath = SpritesDir + "/Frames/UI_Frame_Inactive.png";
+        private const string ControlsPath = SpritesDir + "/Input/UI_Controls_KeyboardMouse.png";
         private const string ConfigPath = "Assets/_Project/Data/UI/PauseConfig.asset";
         private const string PrefabPath = "Assets/_Project/Prefabs/UI/PauseMenu.prefab";
         private const string InputPath = "Assets/_Project/Settings/Input/ShadowTanInput.inputactions";
@@ -87,6 +88,8 @@ namespace ShadowTan.EditorTools
             var continueButton = AddButton("Button_Continue", buttons, new Vector2(0f, 0f));
             var exitButton = AddButton("Button_Exit", buttons, new Vector2(1f, 0f));
 
+            var controls = AddControls(panel);
+
             var menu = root.AddComponent<PauseMenu>();
             Wire(menu,
                 ("config", config),
@@ -95,7 +98,8 @@ namespace ShadowTan.EditorTools
                 ("panel", panelGroup),
                 ("dim", dim),
                 ("continueButton", continueButton),
-                ("exitButton", exitButton));
+                ("exitButton", exitButton),
+                ("controls", controls));
 
             System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(PrefabPath));
             PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
@@ -148,6 +152,63 @@ namespace ShadowTan.EditorTools
             var button = rt.gameObject.AddComponent<PauseButton>();
             Wire(button, ("frameLit", frameLit), ("textRu", ru), ("textZh", zh));
             return button;
+        }
+
+        // Схема управления: картинка 1240×570 и подписи у хвостов стрелок.
+        // Точки — пиксели картинки (от левого верхнего угла); порядок совпадает с PauseConfig.controlLabels.
+        private enum LabelSide { Above, Below, Left }
+
+        private static readonly (Vector2 tail, LabelSide side)[] ControlArrows =
+        {
+            (new Vector2(142f, 32f), LabelSide.Above),   // Q
+            (new Vector2(466f, 26f), LabelSide.Above),   // E
+            (new Vector2(26f, 290f), LabelSide.Left),    // A
+            (new Vector2(115f, 516f), LabelSide.Below),  // нижняя левая клавиша
+            (new Vector2(505f, 546f), LabelSide.Below),  // пробел
+            (new Vector2(988f, 55f), LabelSide.Above),   // ЛКМ
+            (new Vector2(1203f, 70f), LabelSide.Above),  // ПКМ
+        };
+
+        private static readonly Vector2 ControlsImagePx = new Vector2(1240f, 570f);
+        private const float ControlsWidth = 760f;
+
+        private static PauseControlsHint AddControls(RectTransform panel)
+        {
+            ImportSprite(ControlsPath, 0);
+            var size = new Vector2(ControlsWidth, ControlsWidth * ControlsImagePx.y / ControlsImagePx.x);
+            var image = AddImage("Controls", panel, Load(ControlsPath));
+            var rt = image.rectTransform;
+            Place(rt, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 260f), size);
+
+            var ru = new Text[ControlArrows.Length];
+            var zh = new Text[ControlArrows.Length];
+            for (int i = 0; i < ControlArrows.Length; i++)
+            {
+                var (tail, side) = ControlArrows[i];
+                var anchor = new Vector2(tail.x / ControlsImagePx.x, 1f - tail.y / ControlsImagePx.y);
+                var label = Child("Label_" + i, rt);
+                Vector2 pivot = side == LabelSide.Above ? new Vector2(0.5f, 0f) : side == LabelSide.Below ? new Vector2(0.5f, 1f) : new Vector2(1f, 0.5f);
+                Vector2 offset = side == LabelSide.Above ? new Vector2(0f, 4f) : side == LabelSide.Below ? new Vector2(0f, -4f) : new Vector2(-8f, 0f);
+                Place(label, anchor, anchor, pivot, offset, new Vector2(200f, 40f));
+                var align = side == LabelSide.Left ? TextAnchor.MiddleRight : TextAnchor.MiddleCenter;
+                ru[i] = AddText("TextRu", label, 22, align);
+                Place(ru[i].rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f), Vector2.zero, new Vector2(0f, 24f));
+                zh[i] = AddText("TextZh", label, 14, align);
+                Place(zh[i].rectTransform, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0.5f, 0f), Vector2.zero, new Vector2(0f, 16f));
+            }
+
+            var hint = rt.gameObject.AddComponent<PauseControlsHint>();
+            var so = new SerializedObject(hint);
+            SetArray(so.FindProperty("textsRu"), ru);
+            SetArray(so.FindProperty("textsZh"), zh);
+            so.ApplyModifiedPropertiesWithoutUndo();
+            return hint;
+        }
+
+        private static void SetArray(SerializedProperty prop, Object[] values)
+        {
+            prop.arraySize = values.Length;
+            for (int i = 0; i < values.Length; i++) prop.GetArrayElementAtIndex(i).objectReferenceValue = values[i];
         }
 
         private static void Sliced(Image image)
