@@ -3,11 +3,10 @@
 #define SUMMER_RIM_SAND_SURFACE_INCLUDED
 
 TEXTURE2D(_SandColorMap);
+// Sand maps use the same filtering and wrap modes, so one sampler serves all three.
 SAMPLER(sampler_SandColorMap);
 TEXTURE2D(_SandNormalMap);
-SAMPLER(sampler_SandNormalMap);
 TEXTURE2D(_SandMaskMap);
-SAMPLER(sampler_SandMaskMap);
 float4 _SandColorMap_ST;
 float4 _SandTint;
 float4 _SandRim;
@@ -16,13 +15,6 @@ float _SandNormalScale, _RimMossStrength;
 
 // The three shared corners, rotations, offsets and matching map derivatives
 // are adapted from the project's QinglongSurface ground shader.
-#define _BaseColorMap _SandColorMap
-#define _NormalMap _SandNormalMap
-#define _MaskMap _SandMaskMap
-#define _NormalScale _SandNormalScale
-#define sampler_BaseColorMap sampler_SandColorMap
-#define sampler_NormalMap sampler_SandNormalMap
-#define sampler_MaskMap sampler_SandMaskMap
 float3 QinglongTileHash(float2 cell)
 {
     float3 hash = frac(cell.xyx * float3(0.1031, 0.1030, 0.0973));
@@ -51,25 +43,18 @@ void QinglongSampleTile(float2 uv, float2 dx, float2 dy, float2 cell,
     const float2 tileUV = mul(rotation, uv - cell) * scale + variation.xy;
 
     #if defined(SHADER_STAGE_RAY_TRACING)
-        #define QINGLONG_SAMPLE(map) SAMPLE_TEXTURE2D_LOD(map, sampler##map, tileUV, 0)
+        #define SUMMER_SAND_SAMPLE(map) SAMPLE_TEXTURE2D_LOD(map, sampler_SandColorMap, tileUV, 0)
     #else
         const float2 tileDx = mul(rotation, dx) * scale;
         const float2 tileDy = mul(rotation, dy) * scale;
-        #define QINGLONG_SAMPLE(map) SAMPLE_TEXTURE2D_GRAD(map, sampler##map, tileUV, tileDx, tileDy)
+        #define SUMMER_SAND_SAMPLE(map) SAMPLE_TEXTURE2D_GRAD(map, sampler_SandColorMap, tileUV, tileDx, tileDy)
     #endif
-    albedo = QINGLONG_SAMPLE(_BaseColorMap).rgb;
-    const float3 normal = UnpackNormalScale(QINGLONG_SAMPLE(_NormalMap), _NormalScale);
+    albedo = SUMMER_SAND_SAMPLE(_SandColorMap).rgb;
+    const float3 normal = UnpackNormalScale(SUMMER_SAND_SAMPLE(_SandNormalMap), _SandNormalScale);
     gradient = mul(transpose(rotation), -normal.xy / max(normal.z, 0.25));
-    aoSmoothness = QINGLONG_SAMPLE(_MaskMap).ga;
-    #undef QINGLONG_SAMPLE
+    aoSmoothness = SUMMER_SAND_SAMPLE(_SandMaskMap).ga;
+    #undef SUMMER_SAND_SAMPLE
 }
-#undef _BaseColorMap
-#undef _NormalMap
-#undef _MaskMap
-#undef _NormalScale
-#undef sampler_BaseColorMap
-#undef sampler_NormalMap
-#undef sampler_MaskMap
 
 float SummerApplyRimSand(FragInputs input, inout SurfaceData surface, inout float3 sandNormal)
 {

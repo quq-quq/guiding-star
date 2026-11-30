@@ -4,29 +4,19 @@
 
 TEXTURE2D(_RimMossMap);
 SAMPLER(sampler_RimMossMap);
+// The floor and cliff each share one sampler across their texture maps.
 TEXTURE2D(_FloorColorMap);
 SAMPLER(sampler_FloorColorMap);
 TEXTURE2D(_FloorNormalMap);
-SAMPLER(sampler_FloorNormalMap);
 TEXTURE2D(_FloorMaskMap);
-SAMPLER(sampler_FloorMaskMap);
 TEXTURE2D(_CliffColorMap);
 SAMPLER(sampler_CliffColorMap);
 TEXTURE2D(_CliffNormalMap);
-SAMPLER(sampler_CliffNormalMap);
 TEXTURE2D(_CliffMaskMap);
-SAMPLER(sampler_CliffMaskMap);
 float4 _FloorColorMap_ST, _CliffColorMap_ST;
 float4 _FloorTint, _CliffTint;
 float _FloorNormalScale, _CliffNormalScale, _CliffRelief, _CalderaSurfaces;
 
-#define _BaseColorMap _FloorColorMap
-#define _NormalMap _FloorNormalMap
-#define _MaskMap _FloorMaskMap
-#define _NormalScale _FloorNormalScale
-#define sampler_BaseColorMap sampler_FloorColorMap
-#define sampler_NormalMap sampler_FloorNormalMap
-#define sampler_MaskMap sampler_FloorMaskMap
 void SummerSampleFloorTile(float2 uv, float2 dx, float2 dy, float2 cell,
                         out float3 albedo, out float2 gradient, out float2 aoSmoothness)
 {
@@ -38,25 +28,18 @@ void SummerSampleFloorTile(float2 uv, float2 dx, float2 dy, float2 cell,
     const float2 tileUV = mul(rotation, uv - cell) * scale + variation.xy;
 
     #if defined(SHADER_STAGE_RAY_TRACING)
-        #define QINGLONG_SAMPLE(map) SAMPLE_TEXTURE2D_LOD(map, sampler##map, tileUV, 0)
+        #define SUMMER_FLOOR_SAMPLE(map) SAMPLE_TEXTURE2D_LOD(map, sampler_FloorColorMap, tileUV, 0)
     #else
         const float2 tileDx = mul(rotation, dx) * scale;
         const float2 tileDy = mul(rotation, dy) * scale;
-        #define QINGLONG_SAMPLE(map) SAMPLE_TEXTURE2D_GRAD(map, sampler##map, tileUV, tileDx, tileDy)
+        #define SUMMER_FLOOR_SAMPLE(map) SAMPLE_TEXTURE2D_GRAD(map, sampler_FloorColorMap, tileUV, tileDx, tileDy)
     #endif
-    albedo = QINGLONG_SAMPLE(_BaseColorMap).rgb;
-    const float3 normal = UnpackNormalScale(QINGLONG_SAMPLE(_NormalMap), _NormalScale);
+    albedo = SUMMER_FLOOR_SAMPLE(_FloorColorMap).rgb;
+    const float3 normal = UnpackNormalScale(SUMMER_FLOOR_SAMPLE(_FloorNormalMap), _FloorNormalScale);
     gradient = mul(transpose(rotation), -normal.xy / max(normal.z, 0.25));
-    aoSmoothness = QINGLONG_SAMPLE(_MaskMap).ga;
-    #undef QINGLONG_SAMPLE
+    aoSmoothness = SUMMER_FLOOR_SAMPLE(_FloorMaskMap).ga;
+    #undef SUMMER_FLOOR_SAMPLE
 }
-#undef _BaseColorMap
-#undef _NormalMap
-#undef _MaskMap
-#undef _NormalScale
-#undef sampler_BaseColorMap
-#undef sampler_NormalMap
-#undef sampler_MaskMap
 
 void SummerSampleFloor(float2 uv, float2 dx, float2 dy, out float3 color, out float3 gradient, out float2 materialMask)
 {
@@ -84,9 +67,9 @@ void SummerSampleFloor(float2 uv, float2 dx, float2 dy, out float3 color, out fl
 }
 
 #if defined(SHADER_STAGE_RAY_TRACING)
-#define SUMMER_CLIFF_SAMPLE(tex, uv, dx, dy) SAMPLE_TEXTURE2D_LOD(tex, sampler##tex, uv, 0)
+#define SUMMER_CLIFF_SAMPLE(tex, uv, dx, dy) SAMPLE_TEXTURE2D_LOD(tex, sampler_CliffColorMap, uv, 0)
 #else
-#define SUMMER_CLIFF_SAMPLE(tex, uv, dx, dy) SAMPLE_TEXTURE2D_GRAD(tex, sampler##tex, uv, dx, dy)
+#define SUMMER_CLIFF_SAMPLE(tex, uv, dx, dy) SAMPLE_TEXTURE2D_GRAD(tex, sampler_CliffColorMap, uv, dx, dy)
 #endif
 
 float SummerCliffHeight(float3 p, float3 weights, float3 dx, float3 dy)

@@ -25,6 +25,7 @@
                 <ui:Label name="settings-status" class="preview-text" />
                 <ui:VisualElement class="settings-footer">
                     <ui:Button name="ui.settings.reset" />
+                    <ui:Button name="ui.settings.save" />
                     <ui:Button name="ui.common.back" />
                 </ui:VisualElement>
             </ui:VisualElement>

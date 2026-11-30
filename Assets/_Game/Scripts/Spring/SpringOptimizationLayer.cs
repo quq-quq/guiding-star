@@ -39,7 +39,7 @@ namespace TanShadow.Spring
         readonly Plane[] planes = new Plane[6];
         // [lod] — с тенями исходника, [Lods + lod] — без теней, [2·Lods + lod] — только тень (вне кадра).
         readonly List<Matrix4x4>[] lists = new List<Matrix4x4>[Lods * 3];
-        bool warned;
+        bool renderInstances;
 
         public IReadOnlyList<Renderer> Sources => sources;
         public IReadOnlyList<Renderer> BatchedSources => batchedSources;
@@ -80,11 +80,31 @@ namespace TanShadow.Spring
 
         bool HasInstances => instances && instances.batches != null && instances.batches.Length > 0;
 
-        // Прятать исходники можно только когда есть чем их заменить.
+        bool CanRenderInstances()
+        {
+            if (!HasInstances || !SystemInfo.supportsInstancing) return false;
+            if (Application.isEditor) return true;
+
+            // Unity can strip variants that are only enabled on runtime material copies.
+            foreach (var batch in instances.batches)
+                if (!batch.material || !batch.material.enableInstancing) return false;
+            return true;
+        }
+
         void Apply()
         {
-            if (HasInstances && SystemInfo.supportsInstancing) Hide(sources);
-            if (batches && batches.activeInHierarchy) Hide(batchedSources);
+            renderInstances = CanRenderInstances();
+            if (renderInstances) Hide(sources);
+            if (!batches || !batches.activeInHierarchy) return;
+            Hide(batchedSources);
+            if (renderInstances) return;
+
+            // The original rock renderers already cast their own shadows.
+            foreach (Transform chunk in batches.transform)
+                if (chunk.name.StartsWith("Shadow_", StringComparison.Ordinal))
+                    Hide(chunk.GetComponentsInChildren<Renderer>(true));
+            if (!Application.isEditor && HasInstances)
+                Debug.Log("[Spring] Using original rock renderers and shadows.", this);
         }
 
         void Hide(Renderer[] list)
@@ -131,18 +151,10 @@ namespace TanShadow.Spring
 
         void Render(ScriptableRenderContext context, Camera camera)
         {
-            if (!HasInstances || hidden.Count == 0 || !camera || camera.cameraType == CameraType.Preview) return;
+            if (!renderInstances || !camera || camera.cameraType == CameraType.Preview) return;
 #if UNITY_EDITOR
             if (UnityEditor.SceneVisibilityManager.instance.IsHidden(gameObject)) return;
 #endif
-            if (!SystemInfo.supportsInstancing)
-            {
-                Restore();
-                if (!warned) Debug.LogWarning("Instancing unsupported: spring rocks fall back to the original renderers.", this);
-                warned = true;
-                return;
-            }
-
             GeometryUtility.CalculateFrustumPlanes(camera, planes);
             Vector3 eye = camera.transform.position;
             float range = ShadowRange(camera);

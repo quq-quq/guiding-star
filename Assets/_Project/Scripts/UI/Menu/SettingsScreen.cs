@@ -19,7 +19,7 @@ namespace ShadowTan.UI
         private readonly Label status;
         private readonly ISettingsService settings;
         private readonly IInputBindingService bindings;
-        private readonly Button back, reset;
+        private readonly Button back, reset, save;
         private readonly string[] tabKeys = { "ui.settings.audio", "ui.settings.controls", "ui.settings.keyboard", "ui.settings.gamepad", "ui.settings.display", "ui.settings.graphics" };
         private static readonly string[] upscalerKeys = { "ui.upscaler.off", "ui.upscaler.dlaa", "ui.upscaler.quality", "ui.upscaler.balanced", "ui.upscaler.performance", "ui.upscaler.ultra" };
         private static readonly FullScreenMode[] windowModes = { FullScreenMode.ExclusiveFullScreen, FullScreenMode.FullScreenWindow, FullScreenMode.Windowed };
@@ -27,7 +27,7 @@ namespace ShadowTan.UI
         private int tabIndex;
         private bool disposed, saving;
         private float videoDeadline;
-        private SettingsData previousVideo;
+        private SettingsData previousVideo, videoDraft;
         private VisualElement renderScaleRow, antialiasingRow;
 
         public SettingsScreen(MainMenuScreen host, VisualElement panel)
@@ -57,6 +57,9 @@ namespace ShadowTan.UI
             status.style.color = config.dimColor;
             back = panel.Q<Button>("ui.common.back");
             reset = panel.Q<Button>("ui.settings.reset");
+            save = panel.Q<Button>("ui.settings.save");
+            host.SetupButton(save, "ui.settings.save", SaveFromButton);
+            host.Outline(save);
             host.SetupButton(back, "ui.common.back", Close);
             host.SetupButton(reset, "ui.settings.reset", () => host.Ask("ui.confirm.reset", "ui.confirm.reset_body", ResetAll));
             host.Outline(back);
@@ -68,6 +71,7 @@ namespace ShadowTan.UI
         public void Open()
         {
             status.text = "";
+            videoDraft = null;
             BuildTab(0);
             card.AddToClassList("settings-card--enter");
             host.Router.Push(panel, tabs.Q<Button>());
@@ -81,6 +85,7 @@ namespace ShadowTan.UI
             panel.Q<Label>("settings-title").text = config.Text("ui.main.settings").ToUpperInvariant();
             back.text = config.Text("ui.common.back").ToUpperInvariant();
             reset.text = config.Text("ui.settings.reset").ToUpperInvariant();
+            save.text = config.Text("ui.settings.save").ToUpperInvariant();
             tabs.Clear();
             for (int i = 0; i < tabKeys.Length; i++)
             {
@@ -192,7 +197,7 @@ namespace ShadowTan.UI
         // Разрешение, режим окна, синхронизация и лимит кадров — через «Применить» с автоматическим откатом.
         private void Display()
         {
-            var draft = JsonUtility.FromJson<SettingsData>(JsonUtility.ToJson(settings.Data));
+            var draft = videoDraft ??= JsonUtility.FromJson<SettingsData>(JsonUtility.ToJson(settings.Data));
             var resolutions = new List<string>();
             for (int i = Screen.resolutions.Length - 1; i >= 0; i--)
             {
@@ -268,6 +273,7 @@ namespace ShadowTan.UI
 
         private void ApplyVideo(SettingsData draft)
         {
+            if (saving || disposed || previousVideo != null) return;
             previousVideo = JsonUtility.FromJson<SettingsData>(JsonUtility.ToJson(settings.Data));
             CopyVideo(draft, settings.Data);
             settings.Apply(true);
@@ -284,11 +290,10 @@ namespace ShadowTan.UI
             if (remaining <= 0) { host.CloseModal(); RevertVideo(); }
         }
 
-        private async void KeepVideo()
+        private void KeepVideo()
         {
             previousVideo = null;
-            try { await settings.SaveAsync(); }
-            catch (Exception error) { Report(error); }
+            SaveSettings(false);
         }
 
         private void RevertVideo()
@@ -296,6 +301,7 @@ namespace ShadowTan.UI
             if (previousVideo == null) return;
             CopyVideo(previousVideo, settings.Data);
             previousVideo = null;
+            videoDraft = null;
             settings.Apply(true);
             BuildTab(tabIndex);
         }
@@ -311,6 +317,7 @@ namespace ShadowTan.UI
         private async void ResetAll()
         {
             settings.ResetDefaults();
+            videoDraft = null;
             config.locale = settings.Data.locale;
             host.RefreshLabels();
             BuildTab(tabIndex);
@@ -318,21 +325,51 @@ namespace ShadowTan.UI
             catch (Exception error) { Report(error); }
         }
 
-        public async void Close()
+        private void SaveFromButton()
+        {
+            if (saving || disposed || bindings.IsRebinding || previousVideo != null) return;
+            var current = settings.Data;
+            if (videoDraft != null &&
+                (videoDraft.resolution != current.resolution || videoDraft.fullscreenMode != current.fullscreenMode ||
+                 videoDraft.vsync != current.vsync || videoDraft.frameRate != current.frameRate))
+            {
+                ApplyVideo(videoDraft);
+                return;
+            }
+            SaveSettings(false);
+        }
+
+        public void Close()
         {
             if (saving || disposed) return;
             if (bindings.IsRebinding) { bindings.Cancel(); return; }
             RevertVideo();
+            SaveSettings(true);
+        }
+
+        private async void SaveSettings(bool close)
+        {
             saving = true;
+            save.SetEnabled(false);
             status.text = config.Text("ui.common.saving");
             try
             {
                 settings.Apply();
                 await settings.SaveAsync();
-                if (!disposed) { status.text = ""; host.Router.Pop(); }
+                if (disposed) return;
+                status.text = close ? "" : config.Text("ui.settings.saved");
+                if (close) host.Router.Pop();
             }
-            catch (Exception error) { Report(error); }
-            finally { saving = false; }
+            catch (Exception error)
+            {
+                if (!disposed) status.text = "";
+                Report(error);
+            }
+            finally
+            {
+                saving = false;
+                if (!disposed) save.SetEnabled(true);
+            }
         }
 
         private List<string> Texts(params string[] keys)

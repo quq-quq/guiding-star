@@ -72,6 +72,8 @@ namespace ShadowTan.UI
             new UIString("ui.settings.aa_off", "Выключено", "Off"),
             new UIString("ui.settings.brightness", "Яркость", "Brightness"),
             new UIString("ui.settings.dlss", "DLSS: требуется Windows, NVIDIA RTX и пакет NVIDIA; в этой версии недоступно.", "DLSS requires Windows, NVIDIA RTX and the NVIDIA package; unavailable in this version."),
+            new UIString("ui.settings.save", "Сохранить", "Save"),
+            new UIString("ui.settings.saved", "Настройки сохранены", "Settings saved"),
             new UIString("ui.settings.apply", "Применить видео", "Apply video"),
             new UIString("ui.settings.keep", "Оставить эти настройки?", "Keep these settings?"),
             new UIString("ui.settings.rollback", "Автоматический возврат через {0} с.", "Automatic rollback in {0} s."),

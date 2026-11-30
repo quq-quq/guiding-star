@@ -156,6 +156,12 @@ MonoBehaviour:
   - key: ui.settings.dlss
     ru: "DLSS: \u0442\u0440\u0435\u0431\u0443\u0435\u0442\u0441\u044F Windows, NVIDIA RTX \u0438 \u043F\u0430\u043A\u0435\u0442 NVIDIA; \u0432 \u044D\u0442\u043E\u0439 \u0432\u0435\u0440\u0441\u0438\u0438 \u043D\u0435\u0434\u043E\u0441\u0442\u0443\u043F\u043D\u043E."
     en: DLSS requires Windows, NVIDIA RTX and the NVIDIA package; unavailable in this version.
+  - key: ui.settings.save
+    ru: "Сохранить"
+    en: Save
+  - key: ui.settings.saved
+    ru: "Настройки сохранены"
+    en: Settings saved
   - key: ui.settings.apply
     ru: "\u041F\u0440\u0438\u043C\u0435\u043D\u0438\u0442\u044C \u0432\u0438\u0434\u0435\u043E"
     en: Apply video

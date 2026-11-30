@@ -52,8 +52,8 @@ MonoBehaviour:
   lensAttenuationMode: 0
   colorGradingSpace: 0
   m_ObsoleteDiffusionProfileSettingsList:
-  - {fileID: 11400000, guid: 48e911a1e337b44e2b85dbc65b47a594, type: 2}
-  - {fileID: 11400000, guid: 879ffae44eefa4412bb327928f1a96dd, type: 2}
+  - {fileID: 0}
+  - {fileID: 0}
   specularFade: 0
   rendererListCulling: 0
   m_ObsoleteDefaultVolumeProfile: {fileID: 0}
@@ -199,7 +199,28 @@ MonoBehaviour:
       - rid: 6853366063193653277
       - rid: 3416954028626018304
     m_RuntimeSettings:
-      m_List: []
+      m_List:
+      - rid: 8556427327610290176
+      - rid: 8556427327610290180
+      - rid: 6853366063193653249
+      - rid: 6853366063193653250
+      - rid: 6853366063193653251
+      - rid: 6853366063193653252
+      - rid: 6853366063193653253
+      - rid: 6853366063193653255
+      - rid: 6853366063193653256
+      - rid: 6853366063193653258
+      - rid: 6853366063193653259
+      - rid: 6853366063193653260
+      - rid: 6853366063193653263
+      - rid: 6853366063193653267
+      - rid: 6853366063193653268
+      - rid: 6853366063193653269
+      - rid: 6853366063193653270
+      - rid: 6853366063193653272
+      - rid: 6853366063193653273
+      - rid: 6853366063193653275
+      - rid: 6853366063193653276
   renderingLayerNames:
   - Light Layer default
   - Light Layer 1
