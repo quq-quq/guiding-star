@@ -23,6 +23,18 @@ namespace ShadowTan.UI
         public string exitRu = "Выйти";
         public string exitZh = "退出";
 
+        [Tooltip("Подписи к стрелкам схемы управления, по порядку: Q, E, A, нижняя левая клавиша, пробел, ЛКМ, ПКМ.")]
+        public ControlLabel[] controlLabels =
+        {
+            new ControlLabel("Звезда", "星辰"),
+            new ControlLabel("Подсказка", "提示"),
+            new ControlLabel("Передвижение", "移动"),
+            new ControlLabel("Ускорение", "加速"),
+            new ControlLabel("Рывок", "冲刺"),
+            new ControlLabel("Удар", "攻击"),
+            new ControlLabel("Ухватиться", "抓住"),
+        };
+
         [Header("Цвета текста")]
         public Color litText = Color.white;
         public Color litSecondary = new Color(0.6f, 0.6f, 0.6f);

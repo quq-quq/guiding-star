@@ -28,7 +28,7 @@ MonoBehaviour:
   offRu: "\u0412\u044B\u043A\u043B"
   repeatDelay: 0.35
   repeatInterval: 0.08
-  position: {x: 0, y: 60}
+  position: {x: 0, y: -220}
   rowWidth: 900
   rowHeight: 96
   rowSpacing: 16
