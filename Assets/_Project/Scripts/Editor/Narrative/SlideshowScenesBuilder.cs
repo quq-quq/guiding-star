@@ -33,7 +33,7 @@ namespace ShadowTan.EditorTools.Narrative
         {
             new Def { Id = "qinglong", SceneName = "Slideshow_Qinglong", NextScene = "Spring_Qinglong",      Ru = "Весна", Zh = "春天", Tint = new Color(0.25f, 0.55f, 0.35f) },
             new Def { Id = "zhuque",   SceneName = "Slideshow_Zhuque",   NextScene = "Summer_Zhuque_01_Dry", Ru = "Лето",  Zh = "夏天", Tint = new Color(0.70f, 0.25f, 0.15f) },
-            new Def { Id = "baihu",    SceneName = "Slideshow_Baihu",    NextScene = "Autumn_Baihu",         Ru = "Осень", Zh = "秋天", Tint = new Color(0.70f, 0.50f, 0.20f) },
+            new Def { Id = "baihu",    SceneName = "Slideshow_Baihu",    NextScene = "Autumn_Gameplay",      Ru = "Осень", Zh = "秋天", Tint = new Color(0.70f, 0.50f, 0.20f) },
             new Def { Id = "xuanwu",   SceneName = "Slideshow_Xuanwu",   NextScene = "Winter_new 1",         Ru = "Зима",  Zh = "冬天", Tint = new Color(0.25f, 0.35f, 0.60f) },
             new Def { Id = "finale",   SceneName = "Slideshow_Finale",   NextScene = "",                     Ru = "Финал", Zh = "终章", Tint = new Color(0.45f, 0.45f, 0.45f) },
         };

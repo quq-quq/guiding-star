@@ -37,11 +37,13 @@ public static class SpaceSceneBuilder
     // Босс → космическая сцена после него → слайд-шоу после подлёта к МКС; и сцены сезона, где этот босс живёт.
     static readonly string[] SpaceScenes = { "Space_AfterQinglong", "Space_AfterZhuque", "Space_AfterBaihu", "Space_AfterXuanwu" };
     static readonly string[] NextSlideshows = { "Slideshow_Zhuque", "Slideshow_Baihu", "Slideshow_Xuanwu", "Slideshow_Finale" };
+    // Имя — сцена из SceneDir; путь с «/» — сцена в другом месте. Игровые: Spring_Qinglong, Summer_Zhuque_01_Dry,
+    // Autumn_Gameplay, Winter_new 1; остальные — старые версии, связь с космосом у них тоже держим.
     static readonly string[][] SeasonScenes =
     {
         new[] { "Spring_Qinglong" },
         new[] { "Summer_Zhuque_01_Dry", "Summer_Zhuque_02_Lava" },
-        new[] { "Autumn_Baihu" },
+        new[] { "Assets/_Project/Scenes/Seasons/Autumn/Autumn_Gameplay.unity", "Autumn_Baihu" },
         new[] { "Winter_Xuanwu", "Winter_new 1" },
     };
 
@@ -92,7 +94,7 @@ public static class SpaceSceneBuilder
         for (int s = 0; s < 4; s++)
             foreach (var name in SeasonScenes[s])
             {
-                string path = SceneDir + "/" + name + ".unity";
+                string path = name.Contains("/") ? name : SceneDir + "/" + name + ".unity";
                 if (!File.Exists(path)) { Debug.LogWarning("Space: нет сцены " + path); continue; }
                 var scene = EditorSceneManager.OpenScene(path, OpenSceneMode.Single);
                 VictoryToSpace link = null;

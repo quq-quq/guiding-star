@@ -81,8 +81,8 @@ MonoBehaviour:
   seasonScenes:
   - Spring_Qinglong
   - Summer_Zhuque_01_Dry
-  - Autumn_Baihu
-  - Winter_Xuanwu
+  - Autumn_Gameplay
+  - Winter_new 1
   storyScenes:
   - Slideshow_Qinglong
   - Slideshow_Zhuque

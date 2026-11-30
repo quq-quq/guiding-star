@@ -1,10 +1,10 @@
 fileFormatVersion: 2
-guid: d7377c5561b57d946be04b3675913e85
+guid: eb56c04877883f94f8ebd8e6872d3b8a
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: 598663144322903575
-    second: S_qinglong_11_0
+      213: -847455260846238994
+    second: S_finale_02_0
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -77,7 +77,7 @@ TextureImporter:
     maxTextureSize: 2048
     resizeAlgorithm: 0
     textureFormat: -1
-    textureCompression: 1
+    textureCompression: 2
     compressionQuality: 50
     crunchedCompression: 0
     allowsAlphaSplitting: 0
@@ -102,12 +102,12 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: S_qinglong_11_0
+      name: S_finale_02_0
       rect:
         serializedVersion: 2
         x: 0
         y: 0
-        width: 1672
+        width: 1670
         height: 941
       alignment: 0
       pivot: {x: 0, y: 0}
@@ -117,8 +117,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: 71e2c7935f0ee4800800000000000000
-      internalID: 598663144322903575
+      spriteID: ee259362eeb3d34f0800000000000000
+      internalID: -847455260846238994
       vertices: []
       indices: 
       edges: []
