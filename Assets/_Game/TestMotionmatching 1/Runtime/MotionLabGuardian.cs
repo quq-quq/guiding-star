@@ -14,6 +14,15 @@ namespace TanShadow.MotionMatchingLab
         public event Action<MotionLabGuardian, Clip> SlashContact;
         public event Action<Vector3> SlashStarted;
 
+        public bool HoldPalmGesture { get; set; }
+        public bool PalmGuideVisible => InputEnabled && !externallyCarried && state == State.Gesture &&
+                                        HoldPalmGesture && !palmReleasing && time >= .83f;
+        const float PalmRaiseStart = .38f;
+        const float PalmHoldAt = 1.28f;
+        const float PalmLowerStart = 2.39f;
+        const float PalmLowerEnd = 3.38f;
+        bool palmReleasing, palmRewind;
+
         [SerializeField, Range(.1f, .9f)] float leftSlashContact = .46f;
         [SerializeField, Range(.1f, .9f)] float rightSlashContact = .40f;
         [SerializeField, Range(1f, 3f)] float slashPlaybackSpeed = 1f;
@@ -42,6 +51,9 @@ namespace TanShadow.MotionMatchingLab
         [SerializeField] AnimationClip[] clips;
         [SerializeField] bool enableBarAction = true;
         [SerializeField] bool directionalDive;
+        [SerializeField, Min(0f)] float steepSlideSpeed;
+        [SerializeField, Range(0f, 89f)] float steepSlideAngle = 30f;
+        [SerializeField, Min(0f)] float steepClimbSeconds = .25f;
         [SerializeField, Min(1f)] float diveWindupSpeed = 1f;
         const float DiveTakeoffTime = .33f;
         [SerializeField] Transform movementCamera;
@@ -58,6 +70,9 @@ namespace TanShadow.MotionMatchingLab
         PlayableGraph graph;
         AnimationMixerPlayable mixer;
         Vector3 visualBind, rootBind, spawn, journeyStart, alignFrom, velocity, acceleration;
+        Vector3 lastDownhill;
+        float steepClimbElapsed;
+        bool slidingOnSteepGround;
         Quaternion alignRotation, spawnRotation;
         State state;
         Clip active, queuedAction;
@@ -207,7 +222,7 @@ namespace TanShadow.MotionMatchingLab
                 || pad.buttonNorth.isPressed || pad.rightShoulder.isPressed || pad.leftStickButton.isPressed);
 
             Vector2 move;
-            bool walk, sprint, left, right, grab, dive, gesture;
+            bool walk, sprint, left, right, grab, dive, gesture, gestureHeld;
             if (padActive)
             {
                 move = padMove;
@@ -218,6 +233,7 @@ namespace TanShadow.MotionMatchingLab
                 grab = enableBarAction && pad.rightShoulder.wasPressedThisFrame;
                 dive = pad.buttonSouth.wasPressedThisFrame;
                 gesture = pad.buttonNorth.wasPressedThisFrame;
+                gestureHeld = pad.buttonNorth.isPressed || (key != null && key.qKey.isPressed);
             }
             else
             {
@@ -232,6 +248,7 @@ namespace TanShadow.MotionMatchingLab
                 grab = enableBarAction && key != null && key.eKey.wasPressedThisFrame;
                 dive = key != null && key.spaceKey.wasPressedThisFrame;
                 gesture = key != null && key.qKey.wasPressedThisFrame;
+                gestureHeld = key != null && key.qKey.isPressed;
             }
             if (movementCamera)
             {
@@ -239,11 +256,11 @@ namespace TanShadow.MotionMatchingLab
                                 * new Vector3(move.x, 0f, move.y);
                 move = new Vector2(world.x, world.z);
             }
-            Tick(move, walk, sprint, left, right, grab, dive, Time.deltaTime, gesture);
+            Tick(move, walk, sprint, left, right, grab, dive, Time.deltaTime, gesture, gestureHeld);
         }
 
         public void Tick(Vector2 move, bool walk, bool sprint, bool left, bool right, bool grab, bool divePressed, float deltaTime,
-            bool gesturePressed = false)
+            bool gesturePressed = false, bool gestureHeld = false)
         {
             if (!Ready || deltaTime <= 0)
                 return;
@@ -252,7 +269,8 @@ namespace TanShadow.MotionMatchingLab
             switch (state)
             {
                 case State.Ground:
-                    Locomote(move, walk, sprint, left, right, grab, divePressed, gesturePressed, dt);
+                    Locomote(move, walk, sprint, left, right, grab, divePressed,
+                        HoldPalmGesture ? gestureHeld : gesturePressed, dt);
                     break;
                 case State.IdleBridge:
                     if (blendTime >= blendLength) StartGroundAction(queuedAction);
@@ -264,7 +282,8 @@ namespace TanShadow.MotionMatchingLab
                     if (Ended(attackDelta)) Begin(State.Ground, Clip.Idle, .105f);
                     break;
                 case State.Gesture:
-                    if (Ended(dt)) Begin(State.Ground, Clip.Idle, .105f);
+                    if (HoldPalmGesture) AdvancePalmGesture(gestureHeld, dt);
+                    else if (Ended(dt)) Begin(State.Ground, Clip.Idle, .105f);
                     break;
                 case State.Align:
                     Align(dt);
@@ -291,12 +310,35 @@ namespace TanShadow.MotionMatchingLab
             if (contact.HasValue) SlashContact?.Invoke(this, contact.Value);
         }
 
+        void AdvancePalmGesture(bool held, float dt)
+        {
+            if (!palmReleasing && held)
+            {
+                time = Mathf.Min(PalmHoldAt, time + dt * 2f);
+                return;
+            }
+            if (!palmReleasing)
+            {
+                palmReleasing = true;
+                palmRewind = time < PalmHoldAt;
+                if (!palmRewind)
+                    time = PalmLowerStart;
+            }
+
+            time += dt * (palmRewind ? -2f : 1.65f);
+            if (palmRewind ? time <= PalmRaiseStart : time >= PalmLowerEnd)
+                Begin(State.Ground, Clip.Idle, .105f);
+        }
+
         public void ResetPose()
         {
             if (!Ready) return;
             state = State.Ground;
             active = queuedAction = Clip.Idle;
             time = 0f;
+            steepClimbElapsed = 0f;
+            slidingOnSteepGround = false;
+            lastDownhill = Vector3.zero;
             StopMovement();
             motionMatcher?.Reset();
             pace = 1f;
@@ -305,6 +347,43 @@ namespace TanShadow.MotionMatchingLab
             weights[0] = 1f;
             blendLength = blendTime = 0f;
             Evaluate(0f);
+        }
+
+        bool TrySlideOnSlope(Vector2 input, float dt)
+        {
+            Vector3 center = transform.TransformPoint(capsule.center);
+            float reach = capsule.bounds.extents.y + 0.24f;
+            if (!Physics.Raycast(center, Vector3.down, out var ground, reach, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) ||
+                ground.collider.transform.IsChildOf(transform) ||
+                Physics.GetIgnoreLayerCollision(gameObject.layer, ground.collider.gameObject.layer))
+                return false;
+
+            Vector3 wish = new Vector3(input.x, 0f, input.y);
+            if (!(ground.collider is TerrainCollider) || Vector3.Angle(ground.normal, Vector3.up) <= steepSlideAngle)
+            {
+                // Holding uphill across the foot of the slope must not grant another climb.
+                if (Vector3.Dot(wish, lastDownhill) >= -.05f)
+                {
+                    steepClimbElapsed = 0f;
+                    slidingOnSteepGround = false;
+                }
+                return false;
+            }
+
+            lastDownhill = Vector3.ProjectOnPlane(Vector3.down, ground.normal).normalized;
+            bool climbing = Vector3.Dot(wish, lastDownhill) < -.05f;
+            if (!slidingOnSteepGround && climbing && steepClimbElapsed < steepClimbSeconds)
+            {
+                steepClimbElapsed += dt;
+                return false;
+            }
+
+            slidingOnSteepGround = true;
+            StopMovement();
+            capsule.Move((lastDownhill * steepSlideSpeed + Vector3.down * 2f) * dt);
+            if (active != Clip.Idle)
+                Begin(State.Ground, Clip.Idle, .10f);
+            return true;
         }
 
         void Locomote(Vector2 input, bool walk, bool sprint, bool left, bool right, bool grab, bool divePressed, bool gesturePressed,
@@ -317,6 +396,9 @@ namespace TanShadow.MotionMatchingLab
                 capsule.enabled = true;
                 ResetPose();
             }
+            if (steepSlideSpeed > 0f && TrySlideOnSlope(input, dt))
+                return;
+
             if (capsule.isGrounded)
             {
                 if (enableBarAction && grab && NearTakeoff())
@@ -341,6 +423,12 @@ namespace TanShadow.MotionMatchingLab
                     Clip slash = right ? Clip.RightSlash : Clip.LeftSlash;
                     if (slashPlaybackSpeed > 1f) StartGroundAction(slash);
                     else RequestGroundAction(slash);
+                    return;
+                }
+                if (gesturePressed && HoldPalmGesture)
+                {
+                    StopMovement();
+                    StartGroundAction(Clip.PalmUp);
                     return;
                 }
                 if (gesturePressed && (HasMotionMatching || (active == Clip.Idle && input.sqrMagnitude <= .001f)))
@@ -454,6 +542,11 @@ namespace TanShadow.MotionMatchingLab
                     break;
                 case Clip.PalmUp:
                     Begin(State.Gesture, Clip.PalmUp, .14f);
+                    if (HoldPalmGesture)
+                    {
+                        palmReleasing = palmRewind = false;
+                        time = PalmRaiseStart;
+                    }
                     break;
             }
         }
@@ -558,6 +651,8 @@ namespace TanShadow.MotionMatchingLab
                 bool gait = clip is Clip.Walk or Clip.Run;
                 bool loop = gait || clip is Clip.Idle or Clip.Hang;
                 if (target && state == State.Dive && diveWindupSpeed > 1f)
+                    times[i] = time;
+                else if (target && state == State.Gesture && HoldPalmGesture)
                     times[i] = time;
                 else if (!(target && state == State.Align) && (!gait || advanceStride))
                     times[i] += dt * (gait ? pace : (clip is Clip.LeftSlash or Clip.RightSlash ? slashPlaybackSpeed : 1f));

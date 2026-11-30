@@ -17,6 +17,8 @@ namespace TanShadow.Player
         public AttackExecutor attacks;
         [Tooltip("Шлейф на лезвии кинжала")]
         public TrailRenderer trail;
+        [SerializeField, Min(0.1f)] float trailSizeScale = 1f;
+        [SerializeField] bool useWorldScaleForTrail;
         [Tooltip("Вспышка отскока: одна частица из пула")]
         public ParticleSystem rebound;
         [Tooltip("Пыль кувырка (world space)")]
@@ -41,6 +43,8 @@ namespace TanShadow.Player
         PlayerState lastState;
         bool guardianDiving;
         Vector3 lastPosition;
+        Transform trailAnchor;
+        Vector3 trailAnchorOffset;
 
         Transform[] prints;
         Renderer[] printRenderers;
@@ -63,10 +67,17 @@ namespace TanShadow.Player
             lastPosition = transform.position;
             if (trail != null)
             {
+                if (useWorldScaleForTrail)
+                {
+                    trailAnchor = trail.transform.parent;
+                    trailAnchorOffset = trail.transform.localPosition;
+                    trail.transform.SetParent(null, true);
+                    trail.transform.localScale = Vector3.one;
+                }
                 if (settings != null)
                 {
-                    trail.time = settings.trailTime;
-                    trail.widthMultiplier = settings.trailWidth;
+                    trail.time = settings.trailTime * trailSizeScale;
+                    trail.widthMultiplier = settings.trailWidth * trailSizeScale;
                 }
                 trail.emitting = false;
                 trail.Clear();
@@ -83,6 +94,7 @@ namespace TanShadow.Player
 
         void OnDestroy()
         {
+            if (useWorldScaleForTrail && trail != null) Destroy(trail.gameObject);
             if (prints == null) return;
             foreach (var p in prints) if (p != null) Destroy(p.gameObject);
         }
@@ -124,6 +136,13 @@ namespace TanShadow.Player
 
         void LateUpdate()
         {
+            if (trailAnchor != null && trail != null)
+            {
+                var next = trailAnchor.TransformPoint(trailAnchorOffset);
+                if ((next - trail.transform.position).sqrMagnitude > 0.75f * 0.75f)
+                    trail.Clear();
+                trail.transform.SetPositionAndRotation(next, trailAnchor.rotation);
+            }
             if (settings == null) return;
             // Телепорт (возрождение под заливкой): шлейф и следы не тянутся через сцену.
             if ((transform.position - lastPosition).sqrMagnitude > 9f) ClearAll();

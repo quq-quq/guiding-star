@@ -17,6 +17,7 @@ namespace TanShadow.Seasons
     {
         [Tooltip("Картинка подсказки для этой локации. Её можно заменить на экземпляре префаба.")]
         [SerializeField] Sprite hintImage;
+        [SerializeField] TanShadow.Summer.ZhuqueEncounter birdDetectionSource;
 
         [Header("Оформление")]
         [SerializeField] PauseConfig pauseStyle;
@@ -25,6 +26,7 @@ namespace TanShadow.Seasons
         [SerializeField] Image hintArtwork;
         [SerializeField] RectTransform prompt;
         [SerializeField] Image keyIcon;
+        [SerializeField] GameObject hundunGlow;
         [SerializeField] Sprite activeKey;
         [SerializeField] Sprite inactiveKey;
 
@@ -33,6 +35,7 @@ namespace TanShadow.Seasons
         readonly List<YinYangCover> covers = new();
         readonly List<WinterWalkthrough> winterWalkthroughs = new();
         int deaths;
+        int birdDetections;
         bool isOpen;
         bool ownsPause;
         float previousTimeScale;
@@ -53,6 +56,9 @@ namespace TanShadow.Seasons
                 winterWalkthroughs.AddRange(root.GetComponentsInChildren<WinterWalkthrough>(true));
             }
 
+            if (birdDetectionSource != null)
+                birdDetectionSource.Alerted += OnBirdAlerted;
+
             foreach (var cover in covers)
                 cover.CoverShown += OnCoverShown;
             foreach (var walkthrough in winterWalkthroughs)
@@ -64,6 +70,8 @@ namespace TanShadow.Seasons
 
         void OnDisable()
         {
+            if (birdDetectionSource != null)
+                birdDetectionSource.Alerted -= OnBirdAlerted;
             foreach (var cover in covers)
             {
                 if (cover != null)
@@ -97,6 +105,11 @@ namespace TanShadow.Seasons
         }
 
         void OnPlayerKilled(PlayerKilled _) => RegisterDeath();
+        void OnBirdAlerted(Vector3 _)
+        {
+            if (SceneManager.GetActiveScene() == gameObject.scene && birdDetections < DeathsToUnlock)
+                birdDetections++;
+        }
 
         void RegisterDeath()
         {
@@ -106,7 +119,7 @@ namespace TanShadow.Seasons
 
         void Update()
         {
-            if (deaths < DeathsToUnlock || hintArtwork.sprite == null)
+            if ((deaths < DeathsToUnlock && birdDetections < DeathsToUnlock) || hintArtwork.sprite == null)
                 return;
 
             bool blocked = SceneManager.GetActiveScene() != gameObject.scene ||
@@ -153,6 +166,8 @@ namespace TanShadow.Seasons
 
             isOpen = open;
             keyIcon.sprite = open ? inactiveKey : activeKey;
+            if (hundunGlow != null)
+                hundunGlow.SetActive(!open);
             if (!open)
                 return;
 
