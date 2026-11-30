@@ -33,7 +33,7 @@ namespace ShadowTan.Flow
         [Tbd] public float analogWalkThreshold = 0.55f;
         [Tbd] public float activeStickThreshold = 0.02f;
         public string[] seasonIds = { "spring", "summer", "autumn", "winter" };
-        public string[] seasonScenes = { "Spring_Qinglong", "Summer_Zhuque_01_Dry", "Autumn_Baihu", "Winter_Xuanwu" };
+        public string[] seasonScenes = { "Spring_Qinglong", "Summer_Zhuque_01_Dry", "Autumn_Gameplay", "Winter_new 1" };
         public string[] storyScenes = { "Slideshow_Qinglong", "Slideshow_Zhuque", "Slideshow_Baihu", "Slideshow_Xuanwu", "Slideshow_Finale" };
         public string[] storyBeatIds = { "intro", "after_spring", "after_summer", "after_autumn", "after_winter" };
         public int[] frameRateOptions = { -1, 30, 60, 120, 144 };
